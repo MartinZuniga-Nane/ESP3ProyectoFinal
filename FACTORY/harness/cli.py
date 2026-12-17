@@ -12,6 +12,9 @@ def dispatch(args: argparse.Namespace) -> dict:
     if args.command == "doctor":
         return doctor()
     if args.command == "bench":
+        if args.suite == "product":
+            from .bench import bench_product
+            return bench_product(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.k)
         return bench(args.k)
     if args.command == "retro":
         from .retro import retro
@@ -57,7 +60,8 @@ def main() -> int:
     command.add_argument("--run", required=True)
     command.add_argument("--strict", action="store_true")
     command = commands.add_parser("bench")
-    command.add_argument("--suite", choices=["factory"], required=True)
+    command.add_argument("--suite", choices=["factory", "product"], required=True)
+    command.add_argument("--project", default="PRJ-E1-zuniga")
     command.add_argument("-k", type=int, default=5)
     args = parser.parse_args()
     try:
