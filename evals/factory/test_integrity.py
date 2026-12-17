@@ -43,7 +43,7 @@ def test_strict_replay_rejects_changes(change, project, root):
             replay(run_id, True, root)
         return
     if change == "input":
-        write(project / "INPUT/raw/new", "extra")
+        write(project / f"TRACE/inputs-{run_id}/INPUT/raw/new", "extra")
     elif change == "pack":
         path = project / f"CONTEXT/packs/{run_id}-1.json"
         pack = read(path)
@@ -155,3 +155,10 @@ def test_quarantine_targets_instructions_not_own_code(line, flagged):
     quarantine = []
     clean(line, "WORK/x.ts", quarantine)
     assert bool(quarantine) == flagged
+
+
+def test_strict_replay_survives_a_later_perturbation(project, root):
+    result = Session(project, root).start()
+    notes = project / "INPUT/raw/notas_cliente.md"
+    write(notes, notes.read_text() + "\nTablero de 8 × 7.\n")  # entradas de la corrida siguiente
+    assert replay(result["run_id"], True, root)["status"] == "pass"

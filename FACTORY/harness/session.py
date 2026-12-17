@@ -1,4 +1,5 @@
 """Ciclo de vida de una corrida, entrega y reproducción sin efectos."""
+import shutil
 from pathlib import Path
 
 import yaml
@@ -112,9 +113,19 @@ class Session(Harness):
                 while safe(self.project, f"OUTPUT/v{major}.{minor}").exists():
                     minor += 1
                 state.version = f"v{major}.{minor}"
+                snapshot(self.project, state.run_id)
             self.checkpoint(state)
             drive(state, self.graph, self)
             return self.deliver(state)
+
+
+def snapshot(project: Path, run_id: str) -> Path:
+    """Copia inmutable de las entradas admitidas: el replay de una versión sobrevive a una perturbación posterior."""
+    folder = safe(project, f"TRACE/inputs-{identifier(run_id)}")
+    if not folder.exists():
+        shutil.copytree(safe(project, "INPUT"), folder / "INPUT")
+        shutil.copy(safe(project, "MANIFESTS/work_order.json"), folder / "work_order.json")
+    return folder
 
 
 def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
@@ -127,7 +138,9 @@ def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
     checks = {"chain": len(events) == state.seq and bool(events) and events[-1]["hash"] == state.head,
               "ledger": summarize(events) == read(journal.ledger)}
     if strict:
-        checks.update(factory=fingerprint(root) == state.fingerprint, inputs=inventory(project) == state.seal)
+        frozen = safe(project, f"TRACE/inputs-{identifier(run_id)}")
+        source = frozen if frozen.exists() else project
+        checks.update(factory=fingerprint(root) == state.fingerprint, inputs=inventory(source) == state.seal)
         graph = yaml.safe_load((root / "FACTORY/orchestrator/graph.yaml").read_text())
         cursor = RunState(state.project, state.order, state.seal)
         for event in events:
@@ -146,7 +159,8 @@ def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
         checks["transitions"] = (cursor.closed == state.closed and cursor.phase == state.phase
                                   and (state.reason == "interrupted" or cursor.status == state.status))
         checks["order"] = (events[-1]["input"]["order_hash"] == digest(state.order)
-                           and read(safe(project, "MANIFESTS/work_order.json")) | {"budget": state.order["budget"]} == state.order)
+                           and read(safe(source, "work_order.json") if source is frozen
+                                    else safe(project, "MANIFESTS/work_order.json")) | {"budget": state.order["budget"]} == state.order)
         checks["artifacts"] = digest(state.artifacts) == events[-1]["input"]["work_hash"]
         for phase, output in state.outputs.items():
             if phase != "feedback":
