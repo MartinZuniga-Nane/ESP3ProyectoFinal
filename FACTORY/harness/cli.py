@@ -13,6 +13,9 @@ def dispatch(args: argparse.Namespace) -> dict:
         return doctor()
     if args.command == "bench":
         return bench(args.k)
+    if args.command == "retro":
+        from .retro import retro
+        return retro(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.run)
     if args.command == "domain":
         from .domain import run_case
         result = run_case(args.case, args.run)
@@ -42,6 +45,9 @@ def main() -> int:
         command.add_argument("project")
         if name == "resume":
             command.add_argument("--run", required=True)
+    command = commands.add_parser("retro", help="propuestas de memoria desde la traza de una corrida")
+    command.add_argument("project")
+    command.add_argument("--run", required=True)
     command = commands.add_parser("domain", help="casos de fábrica del dominio E1-TC-16…18")
     command.add_argument("--case", choices=["E1-TC-16", "E1-TC-17", "E1-TC-18"], required=True)
     command.add_argument("--run")
