@@ -122,6 +122,9 @@ def product_cases(project: Path, state: dict) -> list[dict]:
     report = project / "OUTPUT" / state["version"] / "tests" / "report.json"
     receipts = read(report).get("evidence", {}).get("run_tests", []) if report.exists() else []
     cases = {}
+    baseline = project / "EVIDENCE" / f"product_baseline-{state['version']}.json"
+    if baseline.exists():  # k repeticiones del banco sobre el incremento publicado
+        receipts = [{"cases": [{"id": cid, "passed": ok} for cid, runs_ in read(baseline)["cases"].items() for ok in runs_]}]
     for receipt in receipts:
         for case in receipt.get("cases", []):
             cases.setdefault(case["id"], []).append(bool(case["passed"]))
