@@ -19,7 +19,7 @@ def covered(rows: list, key: str, expected: set) -> bool:
     return len(rows) == len(expected) and {row[key] for row in rows} == expected
 
 
-def evaluate(project: Path, state: RunState, gate: str, data: dict, tools: list[dict]) -> dict:
+def evaluate(project: Path, state: RunState, gate: str, data: dict, receipts: dict) -> dict:
     checks = {item["id"].replace("-AC-", "-RF-"): item for item in state.order["acceptance"]}
     refs = set(checks)
     ok = False
@@ -46,12 +46,17 @@ def evaluate(project: Path, state: RunState, gate: str, data: dict, tools: list[
         if gate == "consistent":
             ok = ok and bool(data["contracts"] and data["risks"])
     elif gate == "sandbox":
-        ok = any(t["ok"] and t["name"] == "fs_work" for t in tools)
+        ok = bool(receipts.get("fs_work"))
     elif gate == "critical":
         if data["findings"]:
             return failure("defects", "Corrige los hallazgos y repite QA.", findings=data["findings"])
-        ok = data.get("suite") == "pass" and (
-            state.simulation or any(t["ok"] and t["name"] == "run_tests" for t in tools))
+        if state.simulation:
+            ok = data.get("suite") == "pass"
+        else:
+            tests = receipts.get("run_tests", [])
+            ok = bool(tests) and all(t.get("passed") is True for t in tests)
+            data["suite"] = "pass" if ok else "fail"
+            data["evidence"] = tests
     elif gate == "security":
         work = [safe(project, name) for name in state.artifacts if name.startswith("WORK/")]
         ok = bool(work) and all(not SECRET.search(p.read_text()) for p in work)

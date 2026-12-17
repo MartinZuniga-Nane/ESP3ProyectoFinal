@@ -61,8 +61,11 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
             cmd[index:index] = ["--model", profile["model"]]
         env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "CODEX_HOME"}}
         with TemporaryDirectory() as cwd:
-            raw = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, text=True, timeout=timeout,
-                                 check=True, capture_output=True).stdout
+            try:
+                raw = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, text=True, timeout=timeout,
+                                     check=True, capture_output=True).stdout
+            except subprocess.TimeoutExpired as exc:
+                raise TimeoutError from exc
         text, usage, cost, latency = decode(provider, raw)
     tokens = {"input": usage.get("input_tokens", estimate(prompt)),
               "output": usage.get("output_tokens", estimate(text)),
@@ -70,4 +73,7 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
     metrics = {"tokens": tokens, "cost_usd": reserve if cost is None else cost,
                "provider_latency_ms": latency,
                "estimated": cost is None or not {"input_tokens", "output_tokens"} <= usage.keys()}
+    if (not all(type(v) is int and v >= 0 for v in tokens.values()) or tokens["cached"] > tokens["input"]
+            or not 0 <= metrics["cost_usd"] < float("inf") or (latency is not None and latency < 0)):
+        raise ValueError("Métricas inválidas")
     return json.loads(text), metrics
