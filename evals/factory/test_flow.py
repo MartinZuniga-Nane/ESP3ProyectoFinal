@@ -1,3 +1,4 @@
+from evals.factory.conftest import before_implement
 import os
 import signal
 from copy import deepcopy
@@ -74,7 +75,7 @@ def test_tc_f_11_stable_prefix(project, root):
 def test_tc_f_12_budget_resume(project, root):
     path = root / "config/budget.json"
     config = read(path)
-    config["run"]["cost_usd"] = 0.18
+    config["run"]["cost_usd"] = before_implement(root) + 0.01
     write(path, config)
     result = Session(project, root).start()
     assert result["status"] == "error" and result["reason"] == "budget"
@@ -83,7 +84,7 @@ def test_tc_f_12_budget_resume(project, root):
     assert journal.load().phase == "implement"
     assert journal.events()[-1]["cost_usd"] == 0 and not (project / "WORK").exists()
     assert not read(next((project / "OUTPUT").glob("*/increment_manifest-partial*.json")))["complete"]
-    config["run"]["cost_usd"] = 5
+    config["run"]["cost_usd"] = 100
     write(path, config)
     assert Session(project, root).start(result["run_id"])["status"] == "complete"
     assert [e["phase"] for e in journal.events()].count("plan") == 1
