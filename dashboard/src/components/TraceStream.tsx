@@ -75,7 +75,7 @@ export function TraceStream({ trace }: { trace: TraceEvent[] }) {
       </div>
       <div className="trace-body">
         <div className="trace-list" role="list">
-          {rows.map((e) => <EventRow key={e.seq} e={e} onSelect={setSel} selected={current?.seq === e.seq} />)}
+          {rows.map((e) => <EventRow key={e.id ?? e.seq} e={e} onSelect={setSel} selected={(current?.id ?? current?.seq) === (e.id ?? e.seq)} />)}
         </div>
         <aside className="inspector" aria-live="polite">
           {current ? (

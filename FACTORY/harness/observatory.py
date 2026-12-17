@@ -76,7 +76,8 @@ def trace_view(evs: list[dict], start: datetime) -> list[dict]:
     rows, clock = [], start
 
     def add(ev: dict, kind: str, summary: str, ok: bool, **extra) -> None:
-        rows.append(dict(seq=len(rows) + 1, ts=clock.isoformat(), phase=ev["phase"], node=ev["node"], type=kind,
+        # `seq` es el de TRACE/run-*.jsonl (citable en la defensa); `id` solo distingue filas de la vista.
+        rows.append(dict(id=len(rows) + 1, seq=ev["seq"], ts=clock.isoformat(), phase=ev["phase"], node=ev["node"], type=kind,
                          summary=summary, ok=ok, contextHash=ev["context_hash"], **extra))
 
     for ev in evs:
@@ -207,11 +208,13 @@ def gates_view(project: Path, state: dict, product: list[dict], matrix: list[dic
     cp2 = (all(all(c["runs"]) for c in acs) and len(acs) >= 15) if acs else None
     domain = [c for c in product if int(c["id"][-2:]) >= 16]
     cp3 = all(all(c["runs"]) for c in domain) if len({c["id"] for c in domain}) == 3 else None
-    cross = not any(e["output"].get("error_code") == "unbacked_claim" for e in events(project, state["run_id"]))
+    cross = (not any(e["output"].get("error_code") == "unbacked_claim" for e in events(project, state["run_id"]))
+             if state["status"] == "complete" else None)  # sin corrida cerrada no hay veredicto
     planned = matrix and {"plan", "tasks"} <= state["outputs"].keys()
     cp5 = all(r["decision"] != "—" and r["tasks"] and r["tests"] for r in matrix) if planned else None
-    v11 = project / "OUTPUT" / "v1.1" / "handoff.json"
-    cp6 = (read(v11)["status"] == "complete") if v11.exists() else None
+    v11, study = project / "OUTPUT" / "v1.1" / "handoff.json", project / "EVIDENCE" / "impact-v1.0-v1.1.json"
+    cp6 = (read(v11)["status"] == "complete" and read(study).get("prediction_matches") is True
+           and read(study)["all_green_after"]) if v11.exists() and study.exists() else None
     return [dict(id="CP-1", title="14 RA con prueba en verde (k=5)", source="factory_baseline.json", ok=ra),
             dict(id="CP-2", title="Todo E1-AC pasa en la corrida 1", source="tests/report.json", ok=cp2),
             dict(id="CP-3", title="Adversario, abstención y agotamiento", source="E1-TC-16…18", ok=cp3),
