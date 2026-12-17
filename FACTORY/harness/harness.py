@@ -130,6 +130,12 @@ class Harness:
                                                 prompt, cost, budget.remaining())
             except TimeoutError:
                 return failure("budget", "Amplía el tiempo autorizado.", blockers=["wall_clock_s"])
+            except models.ProviderUnavailable as exc:
+                # Cuota o reserva agotada en el proveedor: bloqueo reanudable, se cobra lo informado.
+                event.update(cost_usd=cost if exc.cost is None else exc.cost, estimated=exc.cost is None)
+                hint = {"provider_quota": "Espera a que el proveedor restablezca la cuota y reanuda.",
+                        "provider_reserve": "Recalibra la reserva de la fase y reanuda."}
+                return failure("budget", hint.get(exc.kind, "Revisa el proveedor y reanuda."), blockers=[exc.kind])
             event.update(metrics)
             if metrics["cost_usd"] > cost:
                 return failure("budget", "Recalibra la reserva del proveedor.")
