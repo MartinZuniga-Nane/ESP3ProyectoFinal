@@ -20,6 +20,11 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Opens on a live run when there is one, otherwise on the latest completed run (the evidence). */
+function preferred(list: RunSummary[]): string {
+  return (list.find((r) => r.status === "running") ?? list.find((r) => r.status === "complete") ?? list[0]!).runId;
+}
+
 /**
  * Loads runs from the read-only observatory API. When the API is unreachable the UI
  * falls back to a clearly-badged demo dataset instead of an empty screen.
@@ -42,7 +47,7 @@ export function useRun(): RunState {
           if (list.length === 0) throw new Error("no runs yet");
           setRuns(list);
           setDemo(false);
-          setSelected((current) => current && list.some((r) => r.runId === current) ? current : list[0]!.runId);
+          setSelected((current) => current && list.some((r) => r.runId === current) ? current : preferred(list));
         })
         .catch(() => {
           if (!alive) return;

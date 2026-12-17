@@ -185,7 +185,7 @@ export function Replay({ caseId, snapshots }: { caseId: string; snapshots: Board
         <div className="rp-cols mono" aria-hidden="true">{Array.from({ length: cols }, (_, c) => <span key={c}>{c}</span>)}</div>
       </div>
       <div className="rp-side">
-        <div className="eyebrow">Reconstruido con el motor de referencia · {caseId}</div>
+        <div className="eyebrow">Oráculo vigente · motor de referencia · {caseId}</div>
         <div className="rp-state">
           <div><span className="muted">seq</span><b className="tnum">{s.seq}</b></div>
           <div><span className="muted">status</span><b>{s.status}</b></div>

@@ -1,0 +1,19 @@
+/* Tokens de diseño del tema "arcade night" (skill game_ui; E1-RF-10).
+   Solo custom properties: la hoja de estilos de la aplicación (app.css) las consume.
+   Sin fuentes ni imágenes remotas (E1-RNF-03). */
+:root {
+  --bg: #070b18;
+  --panel: rgba(18, 26, 52, 0.72);
+  --line: rgba(130, 150, 210, 0.16);
+  --text: #eef1ff;
+  --muted: #9aa5cc;
+  --red: #ff4d6d;
+  --red-deep: #c5223f;
+  --yellow: #ffc94d;
+  --yellow-deep: #d49a12;
+  --board: #1b3a8c;
+  --board-deep: #10245c;
+  --ok: #3ee6b0;
+  --danger: #ff6b6b;
+  --radius: 18px;
+}

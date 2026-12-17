@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "module": "nodenext",
+    "target": "es2023",
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": ["server", "client", "test"]
+}
