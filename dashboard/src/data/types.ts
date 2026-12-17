@@ -34,6 +34,7 @@ export interface PhaseView {
 }
 
 export interface TraceEvent {
+  id?: number; // view row id; seq is the real TRACE sequence number
   seq: number;
   ts: string; // ISO timestamp
   phase: PhaseId;

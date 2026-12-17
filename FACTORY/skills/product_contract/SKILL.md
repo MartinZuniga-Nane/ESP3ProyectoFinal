@@ -79,6 +79,8 @@ and moves first), board empty, `seq:0`, `status:"playing"`, `turn:"R"`; send eac
 ### Tests the implementer writes (`WORK/test/*.test.ts`, `node:test`)
 Unit tests of the rules engine using the oracle sequences E1-TC-01…08 from `INPUT/raw/e1_esperado.json`
 (compare state and hash), plus nick validation and code alphabet. They must pass with `npm test`.
+The sandbox contains only WORK: embed in the test file just the sequences and hashes each test uses (a few
+lines per case). Never read `INPUT/` from a test and never copy the whole oracle file into WORK.
 
 ## Verification
 `run_tests` executes `npm test`, `npm run typecheck`, the static checks in `check.py` and the black-box

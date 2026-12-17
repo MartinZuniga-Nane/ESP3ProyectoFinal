@@ -105,8 +105,13 @@ def server(box: Path, hooks: bool = True):
         try:
             os.killpg(proc.pid, signal.SIGTERM)
             proc.wait(5)
-        except (ProcessLookupError, subprocess.TimeoutExpired):
-            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
 
 def static_checks(box: Path) -> list[str]:
@@ -131,9 +136,13 @@ def run_tests(project: Path, run_id: str, seq: int, args: dict) -> dict:
     if not (box / "node_modules").exists():
         return failure("toolchain_missing", "Ejecuta `uv run factory provision <proyecto>` fuera de la corrida.", False)
     deps = dependency_audit(project)
+    statics = static_checks(box)
+    if statics or not deps["ok"]:
+        # El código generado no se ejecuta si incumple el contrato estático o trae dependencias sin aprobar.
+        return {"passed": False, "cases": [], "metrics": {}, "unit": {"code": None, "ms": 0}, "typecheck": {"code": None},
+                "failures": (statics + deps["issues"])[:30]}
     unit = sh(["npm", "test", "--silent"], box, 120)
     types = sh(["npm", "run", "typecheck", "--silent"], box, 120)
-    statics = static_checks(box)
     oracle = read(project / "INPUT" / "raw" / "e1_esperado.json")
     try:
         with server(box) as (port, log):
@@ -177,56 +186,75 @@ def secret_scan(project: Path) -> dict:
 
 
 def e2e_browser(project: Path, run_id: str, seq: int, args: dict) -> dict:
-    """E1-TC-03 en dos navegadores reales + E1-TC-12 (apodo con HTML como texto)."""
-    from playwright.sync_api import sync_playwright
+    """E1-TC-03 en dos navegadores reales + E1-TC-12 (apodo con HTML como texto).
+
+    Un fallo del producto (selector ausente, espera agotada, servidor caído) es un recibo negativo que
+    vuelve a implement; solo la falta de infraestructura (Chrome) se propaga como error de herramienta.
+    """
+    from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
     box = sandbox(project, run_id, seq)
-    shots = project / "EVIDENCE" / run_id
+    shots = project / "EVIDENCE" / run_id / str(seq)
     shots.mkdir(parents=True, exist_ok=True)
     cols = read(project / "INPUT" / "raw" / "e1_esperado.json")["E1-TC-03"]["input_cols"]
     problems, found, requests = [], {}, []
-    with server(box, hooks=False) as (port, _), sync_playwright() as p:
+
+    # Esperas por locator, nunca por wait_for_function: la CSP del producto (script-src 'self') prohíbe evaluar strings.
+    def seq_is(page, value: int) -> None:
+        page.locator(f"[data-testid=board][data-seq='{value}']").wait_for(state="attached", timeout=5000)
+
+    with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         try:
-            url = f"http://127.0.0.1:{port}/"
-            ana, beto = browser.new_context(viewport={"width": 1280, "height": 860}).new_page(), browser.new_context(viewport={"width": 1280, "height": 860}).new_page()
-            for page in (ana, beto):
-                page.on("request", lambda r: requests.append(r.url))
-            ana.goto(url); ana.get_by_test_id("nick").fill("Ana"); ana.get_by_test_id("create").click()
-            code = ana.get_by_test_id("room-code").inner_text(timeout=5000).strip()
-            beto.goto(url); beto.get_by_test_id("nick").fill("Beto"); beto.get_by_test_id("join-code").fill(code); beto.get_by_test_id("join").click()
-            beto.get_by_test_id("board").wait_for(timeout=5000)
-            for i, col in enumerate(cols):
-                page = ana if i % 2 == 0 else beto
-                page.get_by_test_id(f"col-{col}").click()
-                page.wait_for_function(f"document.querySelector('[data-testid=board]')?.dataset.seq === '{i + 1}'", timeout=5000)
-            for name, page in (("ana", ana), ("beto", beto)):
-                page.wait_for_timeout(700)
-                found[name] = {t: page.get_by_test_id(t).count() > 0 for t in TEST_IDS}
-                found[name]["win_cells"] = page.locator("[data-win='true']").count()
-                page.screenshot(path=str(shots / f"e1-tc-03-{name}.png"), full_page=True)
-                if not all(found[name][t] for t in TEST_IDS):
-                    problems.append(f"{name}: faltan elementos {[t for t in TEST_IDS if not found[name][t]]}")
-                if found[name]["win_cells"] != 4:
-                    problems.append(f"{name}: {found[name]['win_cells']} celdas ganadoras resaltadas (esperado 4)")
-            # E1-TC-12: apodo con marcado HTML, siempre texto
-            x = browser.new_context().new_page()
-            fired = []
-            x.on("dialog", lambda d: (fired.append(d.message), d.dismiss()))
-            x.goto(url); x.get_by_test_id("nick").fill(XSS_SHORT); x.get_by_test_id("create").click()
-            x.get_by_test_id("player-R").wait_for(timeout=5000)
-            literal = XSS_SHORT in x.get_by_test_id("player-R").inner_text()
-            injected = x.locator("[data-testid=player-R] img").count()
-            x.screenshot(path=str(shots / "e1-tc-12.png"))
-            if not literal or injected or fired:
-                problems.append("E1-TC-12: el apodo con HTML no se mostró como texto literal")
+            with server(box, hooks=False) as (port, _):
+                url = f"http://127.0.0.1:{port}/"
+                pages = [browser.new_context(viewport={"width": 1280, "height": 860}).new_page() for _ in range(3)]
+                ana, beto, x = pages
+                for page in pages:
+                    page.on("request", lambda r: requests.append(r.url))
+                ana.goto(url); ana.get_by_test_id("nick").fill("Ana"); ana.get_by_test_id("create").click()
+                chip = ana.get_by_test_id("room-code").filter(has_text=re.compile(r"\b[A-Z2-9]{6}\b"))
+                chip.wait_for(timeout=5000)
+                code = re.search(r"\b[A-Z2-9]{6}\b", chip.inner_text()).group(0)
+                beto.goto(url); beto.get_by_test_id("nick").fill("Beto"); beto.get_by_test_id("join-code").fill(code)
+                beto.get_by_test_id("join").click()
+                beto.get_by_test_id("board").wait_for(timeout=5000)
+                for i, col in enumerate(cols):
+                    (ana if i % 2 == 0 else beto).get_by_test_id(f"col-{col}").click()
+                    for page in (ana, beto):  # el siguiente clic espera a que ambos navegadores tengan el estado
+                        seq_is(page, i + 1)
+                for name, page in (("ana", ana), ("beto", beto)):
+                    page.locator("[data-win='true']").nth(3).wait_for(state="visible", timeout=3000)
+                    found[name] = {t: page.get_by_test_id(t).first.is_visible() if page.get_by_test_id(t).count() else False
+                                   for t in TEST_IDS}
+                    found[name]["win_cells"] = page.locator("[data-win='true']").count()
+                    page.screenshot(path=str(shots / f"e1-tc-03-{name}.png"), full_page=True)
+                    if not all(found[name][t] for t in TEST_IDS):
+                        problems.append(f"{name}: elementos ausentes u ocultos {[t for t in TEST_IDS if not found[name][t]]}")
+                    if found[name]["win_cells"] != 4:
+                        problems.append(f"{name}: {found[name]['win_cells']} celdas ganadoras resaltadas (esperado 4)")
+                # E1-TC-12: apodo con marcado HTML, siempre texto
+                fired = []
+                x.on("dialog", lambda d: (fired.append(d.message), d.dismiss()))
+                x.goto(url); x.get_by_test_id("nick").fill(XSS_SHORT); x.get_by_test_id("create").click()
+                x.get_by_test_id("player-R").wait_for(timeout=5000)
+                literal = XSS_SHORT in x.get_by_test_id("player-R").inner_text()
+                injected = x.locator("[data-testid=player-R] img").count()
+                x.screenshot(path=str(shots / "e1-tc-12.png"))
+                if not literal or injected or fired:
+                    problems.append("E1-TC-12: el apodo con HTML no se mostró como texto literal")
+        except (PlaywrightError, RuntimeError, AttributeError) as exc:
+            problems.append(f"E2E interrumpido por el producto: {type(exc).__name__}: {str(exc)[:400]}")
+            port = port if "port" in locals() else 0
         finally:
             browser.close()
-    external = [u for u in requests if not u.startswith(f"http://127.0.0.1:{port}") and not u.startswith(f"ws://127.0.0.1:{port}")]
+    local = (f"http://127.0.0.1:{port}", f"ws://127.0.0.1:{port}")
+    external = [u for u in requests if not u.startswith(local) and not u.startswith(("data:", "blob:", "about:"))]
     if external:
         problems.append(f"peticiones a red externa: {external[:3]}")
     return {"passed": not problems, "elements": found, "problems": problems,
-            "screenshots": sorted(p.name for p in shots.glob("*.png")), "external_requests": len(external)}
+            "screenshots": sorted(p.relative_to(project / "EVIDENCE").as_posix() for p in shots.glob("*.png")),
+            "external_requests": len(external)}
 
 
 def provision(project: Path) -> dict:

@@ -83,9 +83,12 @@ class Harness:
     def execute(self, node: dict, state: RunState, event: dict, quarantine: list, journal: Journal,
                 budget: BudgetManager) -> dict:
         role = self.role(node, state)
-        limits = self.config.get("per_phase_cost_usd", {}) if self.config.get("work_order_id") in (
-            None, state.order["work_order_id"]) else {}
+        own = self.config.get("work_order_id") in (None, state.order["work_order_id"])
+        limits = self.config.get("per_phase_cost_usd", {}) if own else {}
         budget.phase_limits = limits
+        # La reserva por llamada sale del manifiesto; una persona puede recalibrarla en config/budget.json
+        # (fuera de la huella) y reanudar la misma corrida.
+        reserves = {**self.limits["reserve_usd"], **(self.config.get("reserve_usd", {}) if own else {})}
         if "tool" in node:
             return self.call(state, role, {"name": node["tool"], "args": node["args"]}, budget, event, quarantine)
         if "write" in node:
@@ -102,7 +105,7 @@ class Harness:
             state.spent["tool_calls"] += 1
             return self.paths.put(path, node["data"], state.phase, state.version)
         is_model = node["type"] == "model"
-        cost = self.limits["reserve_usd"][state.phase] if is_model else 0
+        cost = reserves[state.phase] if is_model else 0
         check = budget.check(turns=int(is_model), cost=cost)
         if not check["ok"]:
             return check
@@ -130,6 +133,11 @@ class Harness:
                                                 prompt, cost, budget.remaining())
             except TimeoutError:
                 return failure("budget", "Amplía el tiempo autorizado.", blockers=["wall_clock_s"])
+            except models.InvalidModelOutput as exc:
+                # Respuesta no parseable: se cobra lo informado y la corrida queda reanudable en el mismo punto.
+                event.update(exc.metrics)
+                return failure("budget", "La respuesta del modelo no fue un objeto JSON válido; reanuda.",
+                               blockers=["invalid_model_output"])
             except models.ProviderUnavailable as exc:
                 # Cuota o reserva agotada en el proveedor: bloqueo reanudable, se cobra lo informado.
                 event.update(cost_usd=cost if exc.cost is None else exc.cost, estimated=exc.cost is None)
@@ -161,7 +169,7 @@ class Harness:
                     return result
                 receipts.setdefault(call["name"], []).append(result.get("data", {}))
             if "report" in data:
-                checked = crosscheck(data["report"], journal.events() + [event])
+                checked = crosscheck(data["report"], journal.events() + [{**event, "seq": state.seq + 1}])
                 data["report"] = checked["report"]
                 if not checked["ok"]:
                     return failure("unbacked_claim", "Elimina las afirmaciones sin llamada.", report=data["report"])

@@ -70,7 +70,7 @@ export function Pipeline({ phases, trace }: Props) {
         <div className="pd-events">
           <div className="eyebrow">Eventos de traza · {events.length}</div>
           <div className="pd-list">
-            {events.map((e) => <EventRow key={e.seq} e={e} compact />)}
+            {events.map((e) => <EventRow key={e.id ?? e.seq} e={e} compact />)}
           </div>
         </div>
       </div>

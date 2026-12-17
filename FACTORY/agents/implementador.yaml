@@ -27,5 +27,6 @@ prompt: |
     · Sigue al pie de la letra la skill product_contract (interfaz, errores, orden de validaciones,
       reloj inyectable, registro JSONL, hash con claves ordenadas) y la skill game_ui (data-testid,
       textContent, sin recursos externos, accesibilidad, animaciones).
-    · Las pruebas unitarias usan las secuencias y hashes de INPUT/raw/e1_esperado.json.
+    · Las pruebas unitarias usan las secuencias y hashes de INPUT/raw/e1_esperado.json, copiando en la
+      prueba solo los casos que usa (el sandbox no contiene INPUT; nunca copies el archivo completo).
     · Código claro y modular, con comentarios breves que citan el requisito (p. ej. `// E1-RF-05`).
