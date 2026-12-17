@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "purpose": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "when_not_to_use": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "effect": {
+      "enum": [
+        "read_only",
+        "write_work"
+      ]
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "minItems": 1
+    },
+    "input_schema": {
+      "type": "object"
+    },
+    "output_schema": {
+      "type": "object"
+    },
+    "error_contract": {
+      "const": "data_not_exception"
+    },
+    "idempotency": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "timeout_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "retries": {
+      "const": 0
+    },
+    "cache_policy": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "response_cap": {
+      "type": "object",
+      "properties": {
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 128
+        },
+        "on_overflow": {
+          "const": "truncate_and_flag"
+        }
+      },
+      "required": [
+        "max_bytes",
+        "on_overflow"
+      ],
+      "additionalProperties": false
+    },
+    "sandbox": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "logs_and_redaction": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "purpose",
+    "when_not_to_use",
+    "effect",
+    "roles",
+    "input_schema",
+    "output_schema",
+    "error_contract",
+    "idempotency",
+    "timeout_ms",
+    "retries",
+    "cache_policy",
+    "response_cap",
+    "sandbox",
+    "logs_and_redaction"
+  ],
+  "additionalProperties": false
+}
