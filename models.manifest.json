@@ -6,7 +6,7 @@
     },
     "claude": {
       "provider": "claude_cli",
-      "model": "claude-opus-5-5"
+      "model": "claude-haiku-5-5"
     },
     "codex": {
       "provider": "codex_cli",
@@ -14,7 +14,7 @@
     },
     "claude-fast": {
       "provider": "claude_cli",
-      "model": "claude-sonnet-5-5"
+      "model": "claude-haiku-5-5"
     }
   }
 }
