@@ -125,8 +125,8 @@ def product_cases(project: Path, state: dict) -> list[dict]:
     for receipt in receipts:
         for case in receipt.get("cases", []):
             cases.setdefault(case["id"], []).append(bool(case["passed"]))
-    domain = read(project / "OUTPUT" / state["version"] / "tests" / "domain.json") if (
-        project / "OUTPUT" / state["version"] / "tests" / "domain.json").exists() else {}
+    evidence = project / "EVIDENCE" / "domain.json"
+    domain = read(evidence) if evidence.exists() else {}
     for case_id, ok in domain.get("cases", {}).items():
         cases.setdefault(case_id, []).append(bool(ok))
     order = {a["verification"].removeprefix("test:"): a["id"].replace("-AC-", "-RF-") for a in state["order"]["acceptance"]}

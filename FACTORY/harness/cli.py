@@ -13,6 +13,10 @@ def dispatch(args: argparse.Namespace) -> dict:
         return doctor()
     if args.command == "bench":
         return bench(args.k)
+    if args.command == "domain":
+        from .domain import run_case
+        result = run_case(args.case, args.run)
+        return {**result, "status": "pass" if result["passed"] else "fail"}
     if args.command == "ui":
         from .observatory import serve
         serve(args.port)
@@ -38,6 +42,9 @@ def main() -> int:
         command.add_argument("project")
         if name == "resume":
             command.add_argument("--run", required=True)
+    command = commands.add_parser("domain", help="casos de fábrica del dominio E1-TC-16…18")
+    command.add_argument("--case", choices=["E1-TC-16", "E1-TC-17", "E1-TC-18"], required=True)
+    command.add_argument("--run")
     command = commands.add_parser("ui", help="observatorio de solo lectura en 127.0.0.1")
     command.add_argument("--port", type=int, default=8765)
     command = commands.add_parser("replay")
