@@ -69,7 +69,7 @@ QA puede devolver la corrida a implement como máximo 2 veces.
 | CP-3 | Adversario, abstención y agotamiento | ⚠️ parcial | `EVIDENCE/domain.json`: TC-16 ✅, TC-17 ✅, TC-18 ❌ (ver limitaciones) |
 | CP-4 | Informe ↔ traza sin afirmaciones huérfanas | ✅ | crosscheck del observatorio sobre la corrida v1.0 |
 | CP-5 | Matriz sin filas vacías ni IDs huérfanos | ✅ | `OUTPUT/v1.0/traceability-matrix.md` |
-| CP-6 | Perturbación 8×7 produce v1.1 en verde | ⏳ | `scripts/perturb_e1.py`, `EVIDENCE/impact-prediction-v1.1.json` |
+| CP-6 | Perturbación 8×7 produce v1.1 en verde | ✅ | `OUTPUT/v1.1/tests/report.json`; `EVIDENCE/impact-v1.0-v1.1.md`: predicción = traza, sin divergencias |
 
 RA-14 (la misma fábrica desde una segunda superficie): [docs/evidence/ra14-codex.md](docs/evidence/ra14-codex.md).
 
@@ -88,6 +88,29 @@ Corrida oficial v1.0 `3cc33c1478fd4320b5b01a2ae501e530` (tag `evidence-v1.0`):
 | Turnos / tool calls / reloj | 11 / 24 / 26 min 48 s |
 | Replay estricto | `pass` (15 eventos), también desde Codex |
 
+Corrida de perturbación v1.1 `c6bfa7c93b6146b498b6be40e1dce71e` (tag `evidence-v1.1`), E1-RF-03 → 8×7:
+
+| Métrica | Valor |
+|---|---|
+| Estado | `complete`, 10/10 fases, 1 revisita de QA |
+| Banco del producto (k=5) | pass@1 1.0 · pass^5 1.0 · Wilson 95 % [0.954, 1.0] |
+| E2E en navegador | aprobado |
+| Análisis de impacto | `prediction_matches: true`; requisitos RF-03 y RF-09, pruebas TC-01…08 y TC-13, sin divergencias |
+| Coste | USD 4.13 nocionales |
+| Tokens | 678 095 de entrada · 155 492 de salida |
+| Acierto de caché | 5,3 % |
+| Turnos / tool calls / reloj | 14 / 34 / 16 min 56 s |
+| Replay estricto | `pass` (18 eventos) |
+| Memoria | `MEMORY/proposals/MP-c6bfa7c9-revisits.json`, `MP-c6bfa7c9-cache.json` |
+
+**Modelo por corrida.** v1.0 corrió con `claude-opus-5-5`; v1.1 con `claude-sonnet-5-5` en todos los perfiles,
+para ahorrar cuota. El modelo forma parte de la huella de la fábrica, así que cada corrida se reproduce con
+`replay --strict` desde su propio tag (`evidence-v1.0`, `evidence-v1.1`); fuera de su tag, el replay de la otra
+corrida informa solo `factory` como discrepancia. Antes de la corrida válida hubo tres intentos, archivados en
+`PROJECTS/PRJ-E1-zuniga/EVIDENCE/`: `quota-pause-19aa…` (pausa por `provider_quota`, USD 0), `haiku-attempt-54c8…`
+(Haiku 5.5 se abstuvo en specify con una pregunta sobre el ciclo de vida de la sala, `needs_user_input`) y
+`sonnet-misnumbered-6865…` (numerada v1.2 por un directorio `OUTPUT/v1.1` vacío que quedó al archivar).
+
 implement concentra el 83 % del costo y el 86 % del tiempo activo. El coste lo reporta la CLI de Claude Code
 con una suscripción y es nocional: sirve para probar el control presupuestario, no es facturación.
 
@@ -97,9 +120,13 @@ con una suscripción y es nocional: sirve para probar el control presupuestario,
   llamadas y terminaron completas. El mecanismo (bloqueo, entrega parcial marcada como incompleta,
   handoff con los criterios pendientes y reanudación sin repetir fases) está probado en
   `evals/factory/test_tool_budget.py` con un tope de 1. El bloqueo por cuota real del proveedor se
-  observó en v1.1, que pausó por `provider_quota` y se reanudó con el mismo identificador.
+  observó en un primer intento de v1.1 (`EVIDENCE/quota-pause-19aa…`), que pausó por `provider_quota`
+  y quedó reanudable; se archivó en vez de reanudarse porque luego cambió el modelo.
 - **Aislamiento a nivel de sistema operativo.** El producto se prueba en un directorio aparte, con
   chequeos estáticos y de dependencias previos, pero sin contenedor ni sandbox del sistema operativo.
+- **La perturbación regenera el producto entero.** En v1.1 cambiaron los 22 archivos del producto y la SPEC
+  redactó distinto los 12 RF, aunque solo RF-03 y RF-09 cambiaron en el enunciado. El análisis de impacto
+  coincide a nivel de requisitos y pruebas; a nivel de archivos, el cambio no es mínimo.
 - **Selección de contexto por tarea.** El implementador recibe el contexto de la fase completa,
   no solo los archivos de su tarea, y no se valida que una tarea escriba únicamente los archivos
   que declaró.
