@@ -1,0 +1,164 @@
+{
+  "specify": [
+    {
+      "output": {
+        "requirements": [
+          {
+            "rf": "E1-RF-01",
+            "ac": "E1-AC-01",
+            "tc": "E1-TC-13"
+          },
+          {
+            "rf": "E1-RF-02",
+            "ac": "E1-AC-02",
+            "tc": "E1-TC-11"
+          },
+          {
+            "rf": "E1-RF-03",
+            "ac": "E1-AC-03",
+            "tc": "E1-TC-01..04"
+          },
+          {
+            "rf": "E1-RF-04",
+            "ac": "E1-AC-04",
+            "tc": "E1-TC-05..07"
+          },
+          {
+            "rf": "E1-RF-05",
+            "ac": "E1-AC-05",
+            "tc": "E1-TC-01..04"
+          },
+          {
+            "rf": "E1-RF-06",
+            "ac": "E1-AC-06",
+            "tc": "E1-TC-08"
+          },
+          {
+            "rf": "E1-RF-07",
+            "ac": "E1-AC-07",
+            "tc": "E1-TC-14"
+          },
+          {
+            "rf": "E1-RF-08",
+            "ac": "E1-AC-08",
+            "tc": "E1-TC-09..10"
+          },
+          {
+            "rf": "E1-RF-09",
+            "ac": "E1-AC-09",
+            "tc": "E1-TC-13"
+          },
+          {
+            "rf": "E1-RF-10",
+            "ac": "E1-AC-10",
+            "tc": "E1-TC-03"
+          },
+          {
+            "rf": "E1-RF-11",
+            "ac": "E1-AC-11",
+            "tc": "E1-TC-01..08"
+          },
+          {
+            "rf": "E1-RF-12",
+            "ac": "E1-AC-12",
+            "tc": "E1-TC-12"
+          }
+        ],
+        "excluded": [
+          "despliegue en Internet",
+          "cuentas de usuario",
+          "persistencia después de cerrar la sala"
+        ]
+      }
+    }
+  ],
+  "clarify": [
+    {
+      "output": {
+        "questions": [],
+        "decisions": [
+          "E1-AC-08"
+        ]
+      }
+    }
+  ],
+  "plan": [
+    {
+      "output": {
+        "decisions": [
+          {
+            "id": "D-01",
+            "rf": [
+              "E1-RF-01",
+              "E1-RF-02",
+              "E1-RF-03",
+              "E1-RF-04",
+              "E1-RF-05",
+              "E1-RF-06",
+              "E1-RF-07",
+              "E1-RF-08",
+              "E1-RF-09",
+              "E1-RF-10",
+              "E1-RF-11",
+              "E1-RF-12"
+            ]
+          }
+        ],
+        "contracts": [
+          "state"
+        ],
+        "risks": [
+          "latencia"
+        ]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "output": {
+        "tasks": [
+          {
+            "id": "T-01",
+            "rf": [
+              "E1-RF-01",
+              "E1-RF-02",
+              "E1-RF-03",
+              "E1-RF-04",
+              "E1-RF-05",
+              "E1-RF-06",
+              "E1-RF-07",
+              "E1-RF-08",
+              "E1-RF-09",
+              "E1-RF-10",
+              "E1-RF-11",
+              "E1-RF-12"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "implement": [
+    {
+      "output": {
+        "calls": [
+          {
+            "name": "fs_work",
+            "args": {
+              "path": "project:WORK/sample.txt",
+              "text": "fixture: turno R\n"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "qa": [
+    {
+      "output": {
+        "findings": [],
+        "suite": "pass"
+      }
+    }
+  ]
+}

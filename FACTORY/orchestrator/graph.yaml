@@ -1,0 +1,68 @@
+max_revisits: 2
+stop_on_no_progress: true
+phases:
+  intake:
+    node: admission
+    type: code
+    gate: admitted
+    next: specify
+  specify:
+    node: especificador
+    type: model
+    profile: fixture
+    context: [order, input]
+    gate: coverage
+    next: clarify
+  clarify:
+    node: especificador
+    type: model
+    profile: fixture
+    context: [order, specify]
+    gate: clarified
+    next: context
+  context:
+    node: pack
+    type: code
+    context: [order, input, specify, clarify]
+    gate: fresh
+    next: plan
+  plan:
+    node: planificador
+    type: model
+    profile: fixture
+    context: [order, specify, clarify]
+    gate: consistent
+    next: tasks
+  tasks:
+    node: planificador
+    type: model
+    profile: fixture
+    context: [specify, plan]
+    gate: mapped
+    next: implement
+  implement:
+    node: implementador
+    type: model
+    profile: fixture
+    context: [specify, clarify, plan, tasks, feedback]
+    allowed_tools: [fs_work]
+    gate: sandbox
+    next: qa
+  qa:
+    node: verificador
+    type: model
+    profile: fixture
+    context: [work, specify, INPUT/raw/e1_esperado.json]
+    gate: critical
+    on_defects: implement
+    next: validate
+  validate:
+    node: promotion
+    type: code
+    gate: security
+    next: close
+  close:
+    node: handoff
+    type: code
+    gate: closed
+    next: complete
