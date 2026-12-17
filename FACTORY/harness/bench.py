@@ -54,6 +54,7 @@ def bench(k: int) -> dict:
                "latency_ms": round((monotonic() - start) * 1000, 2), "cost_usd": 0}
     metrics["promotable"] = promote(metrics, read(ROOT / "factory.manifest.json")["promotion_gate"],
                                     {"CP-1": hits == total})
+    metrics[f"pass^{k}"] = metrics["pass^k"]
     schema("factory_baseline").validate(metrics)
     write(ROOT / "factory_baseline.json", metrics)
-    return {"status": "pass" if hits == total else "fail", **metrics, f"pass^{k}": metrics["pass^k"]}
+    return {"status": "pass" if hits == total else "fail", **metrics}

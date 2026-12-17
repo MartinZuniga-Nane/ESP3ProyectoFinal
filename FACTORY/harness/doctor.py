@@ -94,8 +94,14 @@ def doctor(root: Path = ROOT) -> dict:
         if path.relative_to(root / "FACTORY").parts[0] != "harness":
             errors.extend(f"{path.relative_to(root)}:{line}" for line in violations(path))
     schemas = list((root / "schemas").glob("*.json"))
+    required = {"agent_spec", "context_pack", "factory_baseline", "handoff", "increment_manifest",
+                "memory_proposal", "run_state", "tool_spec", "trace_event", "work_order"}
+    errors.extend(f"schemas/{name}.json" for name in sorted(required - {p.stem for p in schemas}))
     for path in schemas:
         Draft202012Validator.check_schema(read(path))
-    errors.extend(manifests(root))
+    try:
+        errors.extend(manifests(root))
+    except Exception as exc:
+        errors.append(f"Verifica las definiciones de manifiestos y grafo ({type(exc).__name__}).")
     return {"status": "fail" if errors else "pass", "files": len(files), "schemas": len(schemas),
             "manifests": 6, "errors": errors}

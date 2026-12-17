@@ -68,5 +68,12 @@
     "cases",
     "promotable"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "patternProperties": {
+    "^pass\\^[1-9]\\d*$": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
 }
