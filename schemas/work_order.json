@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "work_order_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "factory_ref": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "nivel": {
+      "const": "T2"
+    },
+    "norma_ref": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "objective": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "consumer": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "work_type": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^INPUT/(?!.*(?:^|/)\\.\\./)[^:]+$"
+          },
+          "minItems": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "include",
+        "exclude"
+      ],
+      "additionalProperties": false
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^E\\d+-AC-\\d{2}$"
+          },
+          "criterion": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "verification": {
+            "type": "string",
+            "pattern": "^test:E\\d+-TC-\\d{2}(?:\\.\\.\\d{2})?$"
+          }
+        },
+        "required": [
+          "id",
+          "criterion",
+          "verification"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "stack": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "runtime_network": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "allowed_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "external_effects": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "stack",
+        "runtime_network",
+        "allowed_tools",
+        "external_effects"
+      ],
+      "additionalProperties": false
+    },
+    "approvals_required_for": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "object",
+          "properties": {
+            "turns": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tool_calls": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "wall_clock_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cost_usd": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "turns",
+            "tool_calls",
+            "wall_clock_s",
+            "cost_usd"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "expected_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1
+    },
+    "question_budget": {
+      "type": "object",
+      "properties": {
+        "max_blocking_questions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "max_blocking_questions",
+        "max_rounds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "work_order_id",
+    "factory_ref",
+    "nivel",
+    "norma_ref",
+    "objective",
+    "consumer",
+    "work_type",
+    "scope",
+    "acceptance",
+    "constraints",
+    "approvals_required_for",
+    "budget",
+    "expected_artifacts",
+    "question_budget"
+  ],
+  "additionalProperties": false
+}
