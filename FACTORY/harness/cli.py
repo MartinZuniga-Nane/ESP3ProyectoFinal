@@ -13,6 +13,10 @@ def dispatch(args: argparse.Namespace) -> dict:
         return doctor()
     if args.command == "bench":
         return bench(args.k)
+    if args.command == "ui":
+        from .observatory import serve
+        serve(args.port)
+        return {"status": "pass"}
     if args.command == "replay":
         return replay(args.run, args.strict)
     name = identifier(args.project.removeprefix("PROJECTS/").rstrip("/"))
@@ -34,6 +38,8 @@ def main() -> int:
         command.add_argument("project")
         if name == "resume":
             command.add_argument("--run", required=True)
+    command = commands.add_parser("ui", help="observatorio de solo lectura en 127.0.0.1")
+    command.add_argument("--port", type=int, default=8765)
     command = commands.add_parser("replay")
     command.add_argument("--run", required=True)
     command.add_argument("--strict", action="store_true")
