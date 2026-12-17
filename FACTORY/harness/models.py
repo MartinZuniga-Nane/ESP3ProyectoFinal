@@ -8,6 +8,25 @@ from tempfile import TemporaryDirectory
 from .storage import canonical, read, safe
 
 
+class ProviderUnavailable(Exception):
+    """El proveedor rechazó la llamada (cuota, reserva o API). Bloquea la corrida sin cerrarla."""
+
+    def __init__(self, kind: str, cost: float | None):
+        super().__init__(kind)
+        self.kind, self.cost = kind, cost
+
+
+def refusal(row: dict) -> ProviderUnavailable:
+    if row.get("api_error_status") == 429 or "limit" in str(row.get("api_error", "")):
+        kind = "provider_quota"
+    elif "budget" in str(row.get("subtype", "")):
+        kind = "provider_reserve"
+    else:
+        kind = "provider_error"
+    cost = row.get("total_cost_usd")
+    return ProviderUnavailable(kind, cost if isinstance(cost, (int, float)) and cost >= 0 else None)
+
+
 def estimate(text: str) -> int:
     return (len(text.encode()) + 2) // 3
 
@@ -28,7 +47,7 @@ def decode(provider: str, raw: str) -> tuple[str, dict, float | None, float | No
     if provider == "claude_cli":
         row = json.loads(raw)
         if row.get("is_error"):
-            raise ValueError("Respuesta fallida")
+            raise refusal(row)
         usage = row.get("usage", {})
         if "input_tokens" in usage:
             usage["input_tokens"] += usage.get("cache_read_input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
@@ -79,6 +98,13 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
                                      check=True, capture_output=True).stdout
             except subprocess.TimeoutExpired as exc:
                 raise TimeoutError from exc
+            except subprocess.CalledProcessError as exc:
+                try:
+                    row = json.loads(exc.stdout or "")
+                except ValueError:
+                    row = {}
+                raise (refusal(row) if isinstance(row, dict) and row.get("is_error")
+                       else ProviderUnavailable("provider_error", None)) from exc
         text, usage, cost, latency = decode(provider, raw)
     tokens = {"input": usage.get("input_tokens", estimate(prompt)),
               "output": usage.get("output_tokens", estimate(text)),
