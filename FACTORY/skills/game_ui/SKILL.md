@@ -22,14 +22,14 @@ Activate when a task touches `WORK/client/**` or a requirement among E1-RF-10, E
    lobby: `nick` (input), `create` (button), `join-code` (input), `join` (button);
    room: `board` (with `data-seq="<seq>"` updated on every state), `status` (turn or result),
    `player-R` / `player-A` (nick + color, nick via textContent), `room-code`, `spectators`;
-   one clickable control per column `col-0` … `col-6`; every cell `cell-<row>-<col>` and every winning
+   one clickable control per column `col-0` … `col-<width-1>` (width and height come from the SPEC, E1-RF-03; never hardcode them); every cell `cell-<row>-<col>` and every winning
    cell carries `data-win="true"`. Structure: `client/index.html`, `client/styles/*.css`,
    `client/*.ts` (served as JS by the server via type stripping; import with `.ts` extension).
 4. **The client never computes game rules.** It renders the authoritative `state` message only.
    Animations are purely presentational and must not delay applying state.
 5. Accessible: color is never the only signal (pieces have an inner glyph ring; status text names
    the color), contrast ≥ 4.5:1 for text, `prefers-reduced-motion` disables animations, full keyboard
-   play (←/→ selects column, Enter/Space drops, 0–6 jumps to a column).
+   play (←/→ selects column, Enter/Space drops, digit keys jump to a column).
 
 ## Visual language
 - Theme: "arcade night" — deep navy background with a subtle radial glow, glassy panels.

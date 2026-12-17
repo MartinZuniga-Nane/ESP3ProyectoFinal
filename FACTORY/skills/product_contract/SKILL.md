@@ -41,7 +41,7 @@ Server → client:
   `players` = `[{"nick","color":"R"|"A","connected":bool}]`. `spectators` = count of connected spectators.
 - `{"type":"error","code","message"}` to the sender only; error NEVER changes state nor `seq`.
 Rules: creator = R and moves first; second = A; 3rd+ = spectators (max 8 → 9th gets `room_full`).
-`col` must be an integer (`Number.isInteger`) else `invalid_message`; outside 0–6 → `invalid_column`.
+`col` must be an integer (`Number.isInteger`) else `invalid_message`; outside the board width fixed by the SPEC (E1-RF-03) → `invalid_column`. Board width and height are named constants in `server/engine.ts`, derived from the SPEC, used everywhere (server, client and tests).
 Order of checks for `move`: malformed → `invalid_message`; room unknown → `invalid_message`;
 spectator → `spectator_cannot_move`; game finished → `game_over`; not your turn → `not_your_turn`;
 range → `invalid_column`; full → `column_full`. Unparseable JSON → `invalid_message`.
