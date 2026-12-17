@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import { demoRun } from "./demo";
+import type { RunSummary, RunView } from "./types";
+
+export interface RunState {
+  run: RunView | null;
+  runs: RunSummary[];
+  demo: boolean;
+  loading: boolean;
+  error: string | null;
+  select: (runId: string) => void;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * Loads runs from the read-only observatory API. When the API is unreachable the UI
+ * falls back to a clearly-badged demo dataset instead of an empty screen.
+ */
+export function useRun(): RunState {
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [run, setRun] = useState<RunView | null>(null);
+  const [demo, setDemo] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getJson<RunSummary[]>("/api/runs")
+      .then((list) => {
+        if (!alive) return;
+        if (list.length === 0) throw new Error("no runs yet");
+        setRuns(list);
+        setSelected(list[0]!.runId);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setDemo(true);
+        setRuns([{ runId: demoRun.runId, project: demoRun.project, status: demoRun.status, increment: demoRun.increment, startedAt: demoRun.startedAt }]);
+        setRun(demoRun);
+        setLoading(false);
+      });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!selected || demo) return;
+    let alive = true;
+    setLoading(true);
+    getJson<RunView>(`/api/runs/${encodeURIComponent(selected)}`)
+      .then((r) => { if (alive) { setRun(r); setError(null); } })
+      .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : String(e)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [selected, demo]);
+
+  return { run, runs, demo, loading, error, select: setSelected };
+}
