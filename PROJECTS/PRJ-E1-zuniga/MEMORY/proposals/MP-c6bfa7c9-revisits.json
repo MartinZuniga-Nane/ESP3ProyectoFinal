@@ -1,0 +1,1 @@
+{"before":1,"evaluation":"Agregar a product_contract la causa de los hallazgos que provocaron la revisita (coste 0.48 USD); repetir la corrida y contar revisitas con el mismo banco.","expected":0,"id":"MP-c6bfa7c9-revisits","metric":"revisitas de implement causadas por QA en la corrida","rollback":"Revertir la versión de la skill product_contract a la anterior."}

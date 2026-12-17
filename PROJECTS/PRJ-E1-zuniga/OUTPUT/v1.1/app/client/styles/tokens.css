@@ -1,0 +1,26 @@
+/* E1-RF-10: design tokens, theme "arcade night" (game_ui). Only custom properties live here. */
+:root {
+  --bg: #070b18;
+  --panel: rgba(18, 26, 52, 0.72);
+  --line: rgba(130, 150, 210, 0.16);
+  --text: #eef1ff;
+  --muted: #9aa5cc;
+  --red: #ff4d6d;
+  --red-deep: #c5223f;
+  --yellow: #ffc94d;
+  --yellow-deep: #d49a12;
+  --board: #1b3a8c;
+  --board-deep: #10245c;
+  --ok: #3ee6b0;
+  --danger: #ff6b6b;
+  --radius: 18px;
+
+  /* E1-RNF-03: system font stack only, no remote fonts. */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --focus: #8fb3ff;
+  --glow: radial-gradient(ellipse at 50% -10%, rgba(60, 90, 200, 0.35), rgba(7, 11, 24, 0) 60%);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --drop-ms: 420ms;
+  --font-status: 1.5rem; /* >= 22px, readable from the back of a classroom */
+  --font-nick: 1.125rem; /* >= 16px */
+}

@@ -1,0 +1,537 @@
+/* E1-RF-10: layout and motion for the arcade night theme. Tokens live in tokens.css. No remote assets. */
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--glow), var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.hero {
+  margin: 0 0 1.25rem;
+  text-align: center;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  letter-spacing: 0.02em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+/* Lobby */
+.lobby {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.lobby h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.field {
+  margin-bottom: 0.75rem;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+  font-size: 1.125rem;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+#join-code {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+.field-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.4rem;
+  margin-top: 0.25rem;
+}
+
+.counter {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-error {
+  color: var(--danger);
+  text-align: right;
+}
+
+.lobby-actions {
+  margin-bottom: 1.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1.2rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-primary {
+  color: #04120d;
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #62f0c4;
+}
+
+.btn-icon {
+  padding: 0.3rem;
+  border-radius: 8px;
+}
+
+/* Room header and players */
+.room-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 1.125rem;
+}
+
+.room-code {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--font-nick);
+}
+
+.player-card.empty {
+  color: var(--muted);
+}
+
+.player-card.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 18px rgba(143, 179, 255, 0.65);
+}
+
+.player-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.conn-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.player-card[data-connected='false'] .conn-dot {
+  background: var(--danger);
+}
+
+.swatch {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+}
+
+.swatch::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+}
+
+.swatch-R {
+  background: radial-gradient(circle at 35% 30%, #ff9db0, var(--red) 40%, var(--red-deep));
+}
+
+.swatch-A {
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--yellow) 40%, var(--yellow-deep));
+}
+
+.swatch-A::after {
+  border-style: dotted;
+  border-color: rgba(40, 28, 0, 0.8);
+}
+
+/* Board */
+.board-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 3.6rem; /* room for the ghost piece above the columns */
+}
+
+.board {
+  position: relative;
+  width: min(92vw, 640px);
+  padding: 12px;
+  background: linear-gradient(160deg, var(--board), var(--board-deep));
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 8), 1fr);
+}
+
+.col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.col:hover,
+.col:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.piece {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #050a1c, var(--board-deep));
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+.cell[data-color='R'] .piece {
+  background: radial-gradient(circle at 35% 30%, #ffb3c1 0, var(--red) 35%, var(--red-deep) 100%);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.cell[data-color='A'] .piece {
+  background: radial-gradient(circle at 35% 30%, #fff1c2 0, var(--yellow) 35%, var(--yellow-deep) 100%);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Color is never the only signal: solid ring for Rojo, dotted ring for Amarillo. */
+.cell[data-color='R'] .piece::after,
+.cell[data-color='A'] .piece::after {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+}
+
+.cell[data-color='R'] .piece::after {
+  border: 4px solid rgba(255, 255, 255, 0.85);
+}
+
+.cell[data-color='A'] .piece::after {
+  border: 4px dotted rgba(60, 40, 0, 0.85);
+}
+
+.piece.drop {
+  z-index: 2;
+  animation: drop var(--drop-ms) cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+
+@keyframes drop {
+  0% {
+    transform: translateY(calc(-120% * (var(--row, 0) + 1.2)));
+  }
+  70% {
+    transform: translateY(0);
+  }
+  84% {
+    transform: translateY(-9%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Ghost piece above the hovered or focused column, in the current player's color. */
+.ghost {
+  position: absolute;
+  left: 15%;
+  bottom: calc(100% + 6px);
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.board[data-turn='R'] .ghost {
+  background: radial-gradient(circle at 35% 30%, #ffb3c1, var(--red) 40%, var(--red-deep));
+}
+
+.board[data-turn='A'] .ghost {
+  background: radial-gradient(circle at 35% 30%, #fff1c2, var(--yellow) 40%, var(--yellow-deep));
+}
+
+.col:hover .ghost,
+.col:focus-visible .ghost {
+  opacity: 0.65;
+}
+
+/* Win: winning cells pulse and a thin glowing line crosses them. */
+.cell[data-win='true'] {
+  z-index: 1;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.cell[data-win='true'] .piece {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 18px 6px rgba(255, 255, 255, 0.55);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.win-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.win-line {
+  position: absolute;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.7);
+  transform-origin: 0 50%;
+}
+
+.board.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+/* Status banner */
+.status {
+  margin: 1rem 0 0.5rem;
+  min-height: 2.4em;
+  text-align: center;
+  font-size: var(--font-status);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Result overlay: a card pinned to the bottom so the winning cells stay visible and clickable areas stay free. */
+.overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.overlay-card {
+  pointer-events: auto;
+  width: min(100%, 420px);
+  padding: 1rem 1.25rem;
+  text-align: center;
+  background: rgba(10, 16, 36, 0.96);
+  border: 2px solid var(--focus);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.overlay-title {
+  margin: 0 0 0.4rem;
+  font-size: var(--font-status);
+}
+
+.overlay-info {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+
+/* Event log */
+.event-log {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.event-log summary {
+  cursor: pointer;
+}
+
+.event-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+/* Toasts */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 1rem;
+  z-index: 30;
+  max-width: min(92vw, 520px);
+  padding: 0.7rem 1.1rem;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 1.05rem;
+  color: var(--text);
+  background: rgba(10, 16, 36, 0.97);
+  border: 2px solid var(--danger);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.toast-warn {
+  border-color: var(--yellow);
+}
+
+#toast {
+  top: 4.6rem;
+}
+
+@media (max-width: 520px) {
+  .players {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Accessibility: no animations when the user prefers reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

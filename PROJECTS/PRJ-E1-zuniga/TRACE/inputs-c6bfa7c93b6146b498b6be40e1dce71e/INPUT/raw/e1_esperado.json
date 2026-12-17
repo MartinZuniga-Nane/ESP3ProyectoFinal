@@ -1,0 +1,390 @@
+{
+  "_derivado_de": "e1_esperado.json",
+  "_dimensiones": {
+    "cols": 8,
+    "rows": 7
+  },
+  "estado_inicial": {
+    "estado": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ],
+      "seq": 0,
+      "status": "playing",
+      "turn": "R",
+      "winner": null,
+      "win_cells": []
+    },
+    "sha256": "7b96c000e195af763632d8bcc128fcb1dd952b1d3486772427611579b40ee6f7"
+  },
+  "E1-TC-01": {
+    "input_cols": [
+      3,
+      4,
+      3,
+      4,
+      3,
+      4,
+      3
+    ],
+    "errores": [],
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "...R....",
+        "...RA...",
+        "...RA...",
+        "...RA..."
+      ],
+      "seq": 7,
+      "status": "win",
+      "turn": null,
+      "winner": "R",
+      "win_cells": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          3
+        ]
+      ]
+    },
+    "sha256": "b79ebca7e57891ca687b0a8eee899f8cd679b468f670984573ac7b511ea67f13"
+  },
+  "E1-TC-02": {
+    "input_cols": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3
+    ],
+    "errores": [],
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "AAA.....",
+        "RRRR...."
+      ],
+      "seq": 7,
+      "status": "win",
+      "turn": null,
+      "winner": "R",
+      "win_cells": [
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ]
+      ]
+    },
+    "sha256": "4867d9bcf61aa537b471432719751ca2c7ee1ef9f33902c6d68c060c9321cc77"
+  },
+  "E1-TC-03": {
+    "input_cols": [
+      0,
+      1,
+      1,
+      2,
+      3,
+      2,
+      2,
+      3,
+      6,
+      3,
+      3
+    ],
+    "errores": [],
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "...R....",
+        "..RA....",
+        ".RAA....",
+        "RAAR..R."
+      ],
+      "seq": 11,
+      "status": "win",
+      "turn": null,
+      "winner": "R",
+      "win_cells": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          0
+        ]
+      ]
+    },
+    "sha256": "0628c4926f1bbd3f41afabccd5a6c43895d911c43e4bb82153bbccfa8abe6537"
+  },
+  "E1-TC-04": {
+    "input_cols": [
+      6,
+      5,
+      5,
+      4,
+      3,
+      4,
+      4,
+      3,
+      0,
+      3,
+      3
+    ],
+    "errores": [],
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "...R....",
+        "...AR...",
+        "...AAR..",
+        "R..RAAR."
+      ],
+      "seq": 11,
+      "status": "win",
+      "turn": null,
+      "winner": "R",
+      "win_cells": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    "sha256": "26e992b35def67ee2cb05c963b54eb82822eedad41cbae8c219dc043adba2816"
+  },
+  "E1-TC-06": {
+    "input_cols": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "errores": [
+      {
+        "jugada": 8,
+        "col": 0,
+        "code": "column_full"
+      }
+    ],
+    "estado_final": {
+      "board": [
+        "R.......",
+        "A.......",
+        "R.......",
+        "A.......",
+        "R.......",
+        "A.......",
+        "R......."
+      ],
+      "seq": 7,
+      "status": "playing",
+      "turn": "A",
+      "winner": null,
+      "win_cells": []
+    },
+    "sha256": "32e911797691b6bbbd35f25ddbfaa982fe0a32b81420c4e4c3f67ef0630b7f11"
+  },
+  "E1-TC-08": {
+    "input_cols": [
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      5,
+      2,
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      5,
+      2,
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      5,
+      2,
+      2,
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      2,
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      3,
+      2,
+      7,
+      4,
+      1,
+      6,
+      3,
+      0,
+      0,
+      2,
+      7,
+      4,
+      1,
+      5,
+      6,
+      5,
+      5,
+      5
+    ],
+    "errores": [],
+    "estado_final": {
+      "board": [
+        "RRARAARR",
+        "ARARARAR",
+        "ARARAAAR",
+        "RARARARA",
+        "ARARARAR",
+        "ARARARAR",
+        "ARARARAR"
+      ],
+      "seq": 56,
+      "status": "draw",
+      "turn": null,
+      "winner": null,
+      "win_cells": []
+    },
+    "sha256": "6e62606fa227564a9f9715489896e37e3ac010e8797604a3b46fa7062d9544ef"
+  },
+  "E1-TC-05": {
+    "input": "R:3 ; R:4",
+    "respuesta_2": {
+      "ok": false,
+      "code": "not_your_turn"
+    },
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "...R...."
+      ],
+      "seq": 1,
+      "status": "playing",
+      "turn": "A",
+      "winner": null,
+      "win_cells": []
+    },
+    "sha256": "411d1a5c6129a9a1055fe827fb1b1ea3123aa0b6a0a7c2d0f9966d4209d54725"
+  },
+  "E1-TC-07": {
+    "input": "R:8 ; R:-1 ; R:'x'",
+    "respuestas": [
+      {
+        "ok": false,
+        "code": "invalid_column"
+      },
+      {
+        "ok": false,
+        "code": "invalid_column"
+      },
+      {
+        "ok": false,
+        "code": "invalid_message"
+      }
+    ],
+    "estado_final": {
+      "board": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ],
+      "seq": 0,
+      "status": "playing",
+      "turn": "R",
+      "winner": null,
+      "win_cells": []
+    },
+    "sha256": "7b96c000e195af763632d8bcc128fcb1dd952b1d3486772427611579b40ee6f7"
+  }
+}
