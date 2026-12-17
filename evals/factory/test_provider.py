@@ -47,3 +47,34 @@ def test_provider_quota_pauses_the_run_and_resumes(project, root, monkeypatch):
     final = Session(project, root).start(run_id)
     assert final["status"] == "complete"
     assert replay(run_id, True, root)["status"] == "pass"
+
+
+def test_unparseable_answer_keeps_the_measured_cost(monkeypatch, tmp_path):
+    row = {"type": "result", "is_error": False, "result": "no es JSON", "total_cost_usd": 0.4,
+           "usage": {"input_tokens": 10, "output_tokens": 5}, "duration_ms": 9}
+
+    class Done:
+        stdout = json.dumps(row)
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: Done())
+    with pytest.raises(models.InvalidModelOutput) as exc:
+        models.generate({"provider": "claude_cli"}, tmp_path, "plan", 0, "{}", 1.0, 10)
+    assert exc.value.metrics["cost_usd"] == 0.4
+
+
+def test_qa_gate_demands_the_whole_bench_and_e2e(project, state):
+    from FACTORY.harness import gates
+    from FACTORY.harness.bench_e1 import CASES
+    state.phase = "qa"
+    every = [{"id": i, "passed": True} for i in [*CASES, "E1-TC-16"]]
+    ok_tests = {"passed": True, "cases": every}
+    partial = gates.evaluate(project, state, "critical", {"findings": []},
+                             {"run_tests": [{"passed": True, "cases": every[:1]}], "e2e_browser": [{"passed": True}]})
+    assert partial["error_code"] == "gate_failed" and "E1-TC-02" in partial["missing"]
+    no_e2e = gates.evaluate(project, state, "critical", {"findings": []}, {"run_tests": [ok_tests]})
+    assert no_e2e["error_code"] == "gate_failed" and no_e2e["missing"] == ["e2e_browser"]
+    broken = gates.evaluate(project, state, "critical", {"findings": []},
+                            {"run_tests": [ok_tests], "e2e_browser": [{"passed": False, "problems": ["E2E interrumpido"]}]})
+    assert broken["error_code"] == "defects"
+    assert gates.evaluate(project, state, "critical", {"findings": []},
+                          {"run_tests": [ok_tests], "e2e_browser": [{"passed": True}]})["ok"]

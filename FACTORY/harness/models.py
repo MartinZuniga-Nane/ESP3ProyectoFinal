@@ -16,6 +16,14 @@ class ProviderUnavailable(Exception):
         self.kind, self.cost = kind, cost
 
 
+class InvalidModelOutput(Exception):
+    """El proveedor respondió y cobró, pero el texto no es el objeto JSON del contrato."""
+
+    def __init__(self, metrics: dict):
+        super().__init__("invalid_model_output")
+        self.metrics = metrics
+
+
 def refusal(row: dict) -> ProviderUnavailable:
     if row.get("api_error_status") == 429 or "limit" in str(row.get("api_error", "")):
         kind = "provider_quota"
@@ -115,4 +123,9 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
     if (not all(type(v) is int and v >= 0 for v in tokens.values()) or tokens["cached"] > tokens["input"]
             or not 0 <= metrics["cost_usd"] < float("inf") or (latency is not None and latency < 0)):
         raise ValueError("Métricas inválidas")
-    return parse_object(text), metrics
+    try:
+        return parse_object(text), metrics
+    except ValueError as exc:  # JSONDecodeError es ValueError
+        if provider == "replay":
+            raise
+        raise InvalidModelOutput(metrics) from exc

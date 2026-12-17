@@ -36,7 +36,7 @@ def build(project: Path, state: RunState, spec: dict, limits: dict, quarantine: 
         if name.startswith("WORK/"):
             include = "work" in selected
             add(name, safe(project, name).read_text() if include else "", include)
-    body = canonical(data)
+    body = canonical({"phase": state.phase, "data": data})  # los prompts leen `phase` y `data.<clave>`
     usage["data"] = estimate(body)
     prompt = prefix + body
     pack = {"phase": state.phase, "prefix_hash": digest(prefix.encode()), "context_hash": digest(prompt.encode()),
