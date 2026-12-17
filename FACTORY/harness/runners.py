@@ -42,8 +42,14 @@ def approvals(project: Path) -> dict:
     return read(path) if path.exists() else {"new_dependency": []}
 
 
+def approved(project: Path) -> list[dict]:
+    """Solo cuenta lo que una persona aprobó y firmó; lo pendiente no concede nada."""
+    return [a for a in approvals(project).get("new_dependency", [])
+            if a.get("status") == "approved" and isinstance(a.get("decided_by"), str) and a["decided_by"].strip()]
+
+
 def toolchain_dir(project: Path) -> Path:
-    names = sorted(a["package"] + "@" + a["version"] for a in approvals(project).get("new_dependency", []))
+    names = sorted(a["package"] + "@" + a["version"] for a in approved(project))
     return TOOLCHAIN / digest(names)[:16]
 
 
@@ -157,14 +163,14 @@ def run_tests(project: Path, run_id: str, seq: int, args: dict) -> dict:
 
 def dependency_audit(project: Path) -> dict:
     pkg = json.loads((project / "WORK" / "package.json").read_text())
-    approved = {a["package"]: a["version"] for a in approvals(project).get("new_dependency", [])}
+    allowed = {a["package"]: a["version"] for a in approved(project)}
     issues = []
     for field in ("dependencies", "devDependencies"):
         for name, version in pkg.get(field, {}).items():
-            if name not in approved:
+            if name not in allowed:
                 issues.append(f"dependencia {name} sin aprobación humana (approvals_required_for: new_dependency)")
-            elif version.lstrip("=") != approved[name]:
-                issues.append(f"{name}@{version} no fijada a la versión aprobada {approved[name]}")
+            elif version.lstrip("=") != allowed[name]:
+                issues.append(f"{name}@{version} no fijada a la versión aprobada {allowed[name]}")
     return {"ok": not issues, "issues": issues, "declared": {k: v for f in ("dependencies", "devDependencies") for k, v in pkg.get(f, {}).items()}}
 
 
@@ -231,9 +237,11 @@ def e2e_browser(project: Path, run_id: str, seq: int, args: dict) -> dict:
 
 def provision(project: Path) -> dict:
     """Comando humano, fuera de una corrida: instala solo lo aprobado en una toolchain sellada."""
-    deps = approvals(project).get("new_dependency", [])
-    if not deps:
-        return failure("no_approvals", "Registra dependencias aprobadas en MANIFESTS/approvals.json.")
+    deps = approved(project)
+    pending = [a["package"] for a in approvals(project).get("new_dependency", []) if a not in deps]
+    if not deps or pending:
+        return failure("approval_pending", "Una persona debe aprobar y firmar cada dependencia en MANIFESTS/approvals.json.",
+                       pending=pending)
     chain = toolchain_dir(project)
     chain.mkdir(parents=True, exist_ok=True)
     pkg = {"name": "factory-toolchain", "private": True,

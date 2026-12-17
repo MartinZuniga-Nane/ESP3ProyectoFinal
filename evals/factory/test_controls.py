@@ -129,3 +129,12 @@ def test_tc_f_15_readonly(harness, state):
     event = harness.run(dict(type="code", node="edit", write="factory:agents/x.yaml", data={}), state)
     assert event["output"]["error_code"] == "factory_is_readonly_during_project_run"
     assert not (harness.root / "FACTORY/agents/x.yaml").exists()
+
+
+def test_dependencies_need_signed_human_approval(project):
+    from FACTORY.harness import runners
+    assert runners.provision(project)["error_code"] == "approval_pending"
+    (project / "WORK").mkdir(exist_ok=True)
+    (project / "WORK/package.json").write_text(json.dumps({"dependencies": {"ws": "8.18.3"}}))
+    audit = runners.dependency_audit(project)
+    assert not audit["ok"] and "sin aprobación humana" in audit["issues"][0]
