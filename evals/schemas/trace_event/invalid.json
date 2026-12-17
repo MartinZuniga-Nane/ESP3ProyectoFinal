@@ -1,0 +1,25 @@
+{
+  "run_id": "test",
+  "seq": 0,
+  "phase": "intake",
+  "node": "admission",
+  "input": {},
+  "output": {
+    "ok": true
+  },
+  "tools": [],
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "cached": 0
+  },
+  "latency_ms": 10,
+  "provider_latency_ms": null,
+  "cost_usd": 0,
+  "estimated": false,
+  "context_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "prefix_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "warnings": [],
+  "hash": "f958b1b3641f0172c3fa482007df43bf4b6e165365747e6d8405d2b3be502fd1"
+}

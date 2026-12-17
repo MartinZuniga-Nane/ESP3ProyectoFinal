@@ -1,0 +1,49 @@
+{
+  "id": "fs_work",
+  "version": "1.0.0",
+  "purpose": "Preparar un archivo de texto en WORK durante implement",
+  "when_not_to_use": "Leer, publicar versiones o ejecutar comandos",
+  "effect": "deploy",
+  "roles": [
+    "implementador"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "artifact": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "artifact"
+    ],
+    "additionalProperties": false
+  },
+  "error_contract": "data_not_exception",
+  "idempotency": "Misma ruta y contenido producen los mismos bytes",
+  "timeout_ms": 3000,
+  "retries": 0,
+  "cache_policy": "none",
+  "response_cap": {
+    "max_bytes": 256,
+    "on_overflow": "truncate_and_flag"
+  },
+  "sandbox": "project:WORK/**",
+  "logs_and_redaction": "Ruta y hash, sin contenido"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "reviewer",
+  "version": "1.0.0",
+  "purpose": "Verificar evidencia",
+  "context": [
+    "work"
+  ],
+  "allowed_tools": [],
+  "forbidden": [
+    "editar"
+  ],
+  "stop_conditions": [
+    "revisión completa"
+  ]
+}

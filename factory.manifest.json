@@ -1,0 +1,25 @@
+{
+  "id": "FAB-JUEGO-WEB-01@1.0.0",
+  "nivel": "T2",
+  "componentes_incluidos": [
+    {"id":"admission","falla_que_cierra":"Contrato incompleto o presupuesto ausente"},
+    {"id":"harness","falla_que_cierra":"Efecto sin política, límite ni traza"},
+    {"id":"orchestrator","falla_que_cierra":"Saltos de fase o ciclos sin cota"},
+    {"id":"agents","falla_que_cierra":"Autoverificación y contaminación del historial"},
+    {"id":"skills","falla_que_cierra":"Procedimientos sin procedencia o autoridad excesiva"},
+    {"id":"tools","falla_que_cierra":"Errores opacos o respuestas ilimitadas"},
+    {"id":"state","falla_que_cierra":"Reprocesamiento tras interrupción"}
+  ],
+  "roles": {
+    "especificador": "Separar ambigüedad y requisitos. Sustituir si una plantilla reproduce la especificación en todo el banco.",
+    "planificador": "Aislar diseño y secuenciación. Fusionar si el plan no cambia entre encargos.",
+    "implementador": "Generar el incremento. Separar frentes si el ahorro medido excede la coordinación.",
+    "verificador": "Evitar autoaprobación. Control independiente obligatorio medido por defectos sembrados."
+  },
+  "componentes_evaluados_y_descartados": [
+    {"id":"agente_seguridad","motivo":"Escáneres en validate","medicion_que_lo_reabre":"Defectos críticos omitidos por escáneres y detectados en revisión independiente"},
+    {"id":"agente_documentacion","motivo":"Matriz derivada del estado","medicion_que_lo_reabre":"Filas requeridas imposibles de derivar de evidencia registrada"},
+    {"id":"orquestador_con_modelo","motivo":"Transiciones enumerables","medicion_que_lo_reabre":"Transiciones válidas en el banco que no admite el grafo"}
+  ],
+  "promotion_gate": {"min_pass_at_1": 0.95, "min_pass_hat_5": 0.90}
+}

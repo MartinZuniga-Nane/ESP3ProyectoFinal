@@ -1,0 +1,7 @@
+{
+  "profiles": {
+    "fixture": {"provider": "replay", "recording": "evals/fixtures/replay.json"},
+    "claude": {"provider": "claude_cli"},
+    "codex": {"provider": "codex_cli"}
+  }
+}

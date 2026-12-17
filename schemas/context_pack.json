@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "phase": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "prefix_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "context_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "fragments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "source",
+          "included",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "prefix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "prefix",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "within_budget": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "phase",
+    "prefix_hash",
+    "context_hash",
+    "fragments",
+    "tokens",
+    "within_budget"
+  ],
+  "additionalProperties": false
+}

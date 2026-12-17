@@ -1,0 +1,46 @@
+"""CLI JSON con códigos de salida aptos para CI."""
+import argparse
+
+from .bench import bench
+from .doctor import doctor
+from .intake import admit
+from .session import Session, replay
+from .storage import ROOT, canonical, failure, identifier, safe
+
+
+def dispatch(args: argparse.Namespace) -> dict:
+    if args.command == "doctor":
+        return doctor()
+    if args.command == "bench":
+        return bench(args.k)
+    if args.command == "replay":
+        return replay(args.run, args.strict)
+    name = identifier(args.project.removeprefix("PROJECTS/").rstrip("/"))
+    project = safe(ROOT, f"PROJECTS/{name}")
+    if args.command == "admit":
+        return admit(project)
+    return Session(project).start(getattr(args, "run", None))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="factory")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor")
+    for name in ("admit", "run", "resume"):
+        command = commands.add_parser(name)
+        command.add_argument("project")
+        if name == "resume":
+            command.add_argument("--run", required=True)
+    command = commands.add_parser("replay")
+    command.add_argument("--run", required=True)
+    command.add_argument("--strict", action="store_true")
+    command = commands.add_parser("bench")
+    command.add_argument("--suite", choices=["factory"], required=True)
+    command.add_argument("-k", type=int, default=5)
+    args = parser.parse_args()
+    try:
+        result = dispatch(args)
+    except Exception as exc:
+        result = failure("invalid_run", f"Revisa contratos, rutas y estado de {args.command} ({type(exc).__name__}).")
+    print(canonical(result))
+    return 0 if result.get("status") in {"pass", "complete"} else 1
