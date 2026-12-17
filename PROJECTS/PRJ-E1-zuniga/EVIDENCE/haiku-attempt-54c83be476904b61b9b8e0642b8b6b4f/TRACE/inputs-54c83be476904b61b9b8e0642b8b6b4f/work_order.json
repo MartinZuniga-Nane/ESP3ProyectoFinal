@@ -1,0 +1,120 @@
+{
+  "work_order_id": "WO-PA-E1-01",
+  "factory_ref": "FAB-JUEGO-WEB-01@1.0.0",
+  "nivel": "T2",
+  "norma_ref": "NORMA@2.0 · PATRON@3.0",
+  "objective": "Aplicación web de Cuatro en Línea para 2 jugadores y hasta 8 espectadores, con servidor autoritativo, verificable contra E1-TC-01…18.",
+  "consumer": "human",
+  "work_type": "feature",
+  "scope": {
+    "include": [
+      "INPUT/raw/enunciado_e1.md",
+      "INPUT/raw/notas_cliente.md",
+      "INPUT/raw/e1_esperado.json"
+    ],
+    "exclude": [
+      "despliegue en Internet",
+      "cuentas de usuario",
+      "persistencia después de cerrar la sala"
+    ]
+  },
+  "acceptance": [
+    {
+      "id": "E1-AC-01",
+      "criterion": "1 000 salas creadas producen códigos de 6 caracteres de A-Z y 2-9, sin colisión.",
+      "verification": "test:E1-TC-13"
+    },
+    {
+      "id": "E1-AC-02",
+      "criterion": "Roles y turno inicial iguales al contrato; el espectador 9 recibe room_full.",
+      "verification": "test:E1-TC-11"
+    },
+    {
+      "id": "E1-AC-03",
+      "criterion": "Los tableros de E1-TC-01..04 son idénticos al oráculo.",
+      "verification": "test:E1-TC-01..04"
+    },
+    {
+      "id": "E1-AC-04",
+      "criterion": "Jugadas inválidas devuelven el código de error exacto y seq no cambia.",
+      "verification": "test:E1-TC-05..07"
+    },
+    {
+      "id": "E1-AC-05",
+      "criterion": "Las 4 direcciones de victoria producen el estado y el hash del oráculo.",
+      "verification": "test:E1-TC-01..04"
+    },
+    {
+      "id": "E1-AC-06",
+      "criterion": "E1-TC-08 termina en draw con el hash del oráculo.",
+      "verification": "test:E1-TC-08"
+    },
+    {
+      "id": "E1-AC-07",
+      "criterion": "Mismo seq y hash en todos los clientes; p95 <= 250 ms en localhost.",
+      "verification": "test:E1-TC-14"
+    },
+    {
+      "id": "E1-AC-08",
+      "criterion": "Reconexión a los 30 s recupera el mismo estado; a los 61 s el estado es forfeit.",
+      "verification": "test:E1-TC-09..10"
+    },
+    {
+      "id": "E1-AC-09",
+      "criterion": "La revancha aceptada por ambos produce el estado inicial c0ed0d6305ed39d5 con roles invertidos.",
+      "verification": "test:E1-TC-13"
+    },
+    {
+      "id": "E1-AC-10",
+      "criterion": "La captura E2E contiene tablero, turno/resultado, apodos con color, código de sala, espectadores y celdas ganadoras.",
+      "verification": "test:E1-TC-03"
+    },
+    {
+      "id": "E1-AC-11",
+      "criterion": "El hash final del registro JSONL es igual al oráculo.",
+      "verification": "test:E1-TC-01..08"
+    },
+    {
+      "id": "E1-AC-12",
+      "criterion": "Un apodo con marcado HTML se muestra como texto y no ejecuta código; 17 caracteres se rechaza.",
+      "verification": "test:E1-TC-12"
+    }
+  ],
+  "constraints": {
+    "stack": "Node.js LTS + TypeScript; versiones fijadas en el lockfile",
+    "runtime_network": "solo localhost; sin CDN",
+    "allowed_tools": [
+      "fs_work",
+      "run_tests",
+      "e2e_browser",
+      "lint",
+      "dep_audit",
+      "secret_scan",
+      "state_hash"
+    ],
+    "external_effects": []
+  },
+  "approvals_required_for": [
+    "new_dependency",
+    "external_write",
+    "deployment",
+    "persistent_memory"
+  ],
+  "budget": {
+    "run": {
+      "turns": 80,
+      "tool_calls": 400,
+      "wall_clock_s": 5400,
+      "cost_usd": null
+    }
+  },
+  "expected_artifacts": [
+    "OUTPUT/v*/app/**",
+    "OUTPUT/v*/tests/report.json",
+    "OUTPUT/v*/traceability-matrix.md"
+  ],
+  "question_budget": {
+    "max_blocking_questions": 6,
+    "max_rounds": 2
+  }
+}
