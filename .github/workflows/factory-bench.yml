@@ -1,0 +1,31 @@
+# 15P·13: el banco de la fábrica corre en cada cambio de prompt, esquema, herramienta o arnés.
+# Usa el perfil fixture (grabaciones): sin modelos, sin claves y sin coste.
+name: factory-bench
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Pruebas de la fábrica (TC-F y controles)
+        run: uv run pytest -q
+      - name: Doctor
+        run: uv run factory doctor
+      - name: Banco de fábrica k = 5 (no reemplaza la línea base versionada)
+        run: |
+          cp factory_baseline.json /tmp/baseline.json
+          uv run factory bench --suite factory -k 5
+          cp /tmp/baseline.json factory_baseline.json
