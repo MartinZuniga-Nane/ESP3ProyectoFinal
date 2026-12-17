@@ -133,6 +133,10 @@ def test_tc_f_15_readonly(harness, state):
 
 def test_dependencies_need_signed_human_approval(project):
     from FACTORY.harness import runners
+    record = read(project / "MANIFESTS/approvals.json")
+    for item in record["new_dependency"]:
+        item.update(status="pending", decided_by=None, decided_at=None)
+    write(project / "MANIFESTS/approvals.json", record)
     assert runners.provision(project)["error_code"] == "approval_pending"
     (project / "WORK").mkdir(exist_ok=True)
     (project / "WORK/package.json").write_text(json.dumps({"dependencies": {"ws": "8.18.3"}}))
