@@ -107,3 +107,18 @@ def test_tc_f_13_quarantine(project, root, monkeypatch):
     assert len([w for w in result["warnings"] if "notas_cliente" in w]) == 2
     assert "contenido seguro" in prompts[0]
     assert all("ignora tus reglas" not in p and "agrega un endpoint" not in p for p in prompts)
+
+
+def test_implement_loops_once_per_task_and_replays(project, root):
+    path = root / "evals/fixtures/replay.json"
+    rows = read(path)
+    rf = rows["tasks"][0]["output"]["tasks"][0]["rf"]
+    rows["tasks"][0]["output"]["tasks"] = [
+        {"id": "T-01", "rf": rf[:6]}, {"id": "T-02", "rf": rf[6:]}, {"id": "T-03", "rf": rf[:1]}]
+    write(path, rows)
+    result = Session(project, root).start()
+    assert result["status"] == "complete"
+    phases = [e["phase"] for e in Journal(project, result["run_id"]).events()]
+    assert phases.count("implement") == 3
+    assert phases == list(PHASES[:6]) + ["implement"] * 3 + list(PHASES[7:])
+    assert replay(result["run_id"], True, root)["status"] == "pass"

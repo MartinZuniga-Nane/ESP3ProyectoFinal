@@ -47,6 +47,10 @@ def evaluate(project: Path, state: RunState, gate: str, data: dict, receipts: di
             ok = ok and bool(data["contracts"] and data["risks"])
     elif gate == "sandbox":
         ok = bool(receipts.get("fs_work"))
+        tasks = state.outputs.get("tasks", {}).get("tasks", [])
+        fixing = state.revisits.get("implement", 0) > 0
+        if ok and not fixing and state.task_cursor + 1 < len(tasks):
+            return {"ok": True, "gate": gate, "more": True, "task": tasks[state.task_cursor]["id"]}
     elif gate == "critical":
         if data["findings"]:
             return failure("defects", "Corrige los hallazgos y repite QA.", findings=data["findings"])
