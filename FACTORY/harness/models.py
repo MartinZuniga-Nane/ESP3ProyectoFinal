@@ -1,0 +1,73 @@
+"""Proveedores sin claves. Las grabaciones nunca ejecutan procesos."""
+import json
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .storage import canonical, read, safe
+
+
+def estimate(text: str) -> int:
+    return (len(text.encode()) + 2) // 3
+
+
+def decode(provider: str, raw: str) -> tuple[str, dict, float | None, float | None]:
+    if provider == "claude_cli":
+        row = json.loads(raw)
+        if row.get("is_error"):
+            raise ValueError("Respuesta fallida")
+        usage = row.get("usage", {})
+        if "input_tokens" in usage:
+            usage["input_tokens"] += usage.get("cache_read_input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
+        return row["result"], usage, row.get("total_cost_usd"), row.get("duration_ms")
+    text, usage = "", {}
+    for line in raw.splitlines():
+        row = json.loads(line)
+        if row["type"] == "turn.completed":
+            usage = row.get("usage", {})
+        if row["type"] == "item.completed":
+            item = row["item"]
+            if item["type"] == "agent_message":
+                text = item["text"]
+            elif item["type"] != "reasoning":
+                raise ValueError("Efecto de superficie no admitido")
+    return text, usage, None, None
+
+
+def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
+             reserve: float, timeout: float) -> tuple[dict, dict]:
+    provider = profile["provider"]
+    if provider == "replay":
+        rows = read(safe(root, profile["recording"]))[phase]
+        row = rows[min(attempt, len(rows) - 1)]
+        if "match" in row and row["match"] not in prompt:
+            raise ValueError("La grabación no corresponde al contexto")
+        text, usage = canonical(row["output"]), row.get("usage", {})
+        cost, latency = row.get("cost_usd"), row.get("latency_ms")
+        if cost is not None and not 0 <= cost <= reserve:
+            raise ValueError("Grabación fuera de reserva")
+    else:
+        if provider == "claude_cli":
+            cmd = ["claude", "-p", "--output-format", "json", "--safe-mode", "--tools", "",
+                   "--no-session-persistence", "--strict-mcp-config", "--max-budget-usd", str(reserve)]
+        elif provider == "codex_cli":
+            cmd = ["codex", "exec", "--json", "--ephemeral", "--ignore-user-config", "--sandbox",
+                   "read-only", "--skip-git-repo-check", "--disable", "shell_tool", "-"]
+        else:
+            raise ValueError("Proveedor no registrado")
+        if profile.get("model"):
+            index = 1 if provider == "claude_cli" else 2
+            cmd[index:index] = ["--model", profile["model"]]
+        env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "CODEX_HOME"}}
+        with TemporaryDirectory() as cwd:
+            raw = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, text=True, timeout=timeout,
+                                 check=True, capture_output=True).stdout
+        text, usage, cost, latency = decode(provider, raw)
+    tokens = {"input": usage.get("input_tokens", estimate(prompt)),
+              "output": usage.get("output_tokens", estimate(text)),
+              "cached": usage.get("cached_input_tokens", usage.get("cache_read_input_tokens", 0))}
+    metrics = {"tokens": tokens, "cost_usd": reserve if cost is None else cost,
+               "provider_latency_ms": latency,
+               "estimated": cost is None or not {"input_tokens", "output_tokens"} <= usage.keys()}
+    return json.loads(text), metrics

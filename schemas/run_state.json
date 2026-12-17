@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "order": {
+      "type": "object"
+    },
+    "seal": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^v\\d+(\\.\\d+)*$"
+    },
+    "phase": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "complete",
+        "needs_user_input",
+        "not_answerable",
+        "error"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "closed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0
+    },
+    "revisits": {
+      "type": "object"
+    },
+    "failures": {
+      "type": "object"
+    },
+    "outputs": {
+      "type": "object"
+    },
+    "artifacts": {
+      "type": "object"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    },
+    "spent": {
+      "type": "object",
+      "properties": {
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_clock_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost_usd": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "turns",
+        "tool_calls",
+        "wall_clock_s",
+        "cost_usd"
+      ],
+      "additionalProperties": false
+    },
+    "phase_cost": {
+      "type": "object"
+    },
+    "pending": {
+      "type": "object"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "simulation": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "project",
+    "order",
+    "seal",
+    "run_id",
+    "version",
+    "phase",
+    "status",
+    "reason",
+    "seq",
+    "head",
+    "closed",
+    "revisits",
+    "failures",
+    "outputs",
+    "artifacts",
+    "warnings",
+    "questions",
+    "spent",
+    "phase_cost",
+    "pending",
+    "fingerprint",
+    "simulation"
+  ],
+  "additionalProperties": false
+}
