@@ -173,7 +173,14 @@ class Harness:
                 data["report"] = checked["report"]
                 if not checked["ok"]:
                     return failure("unbacked_claim", "Elimina las afirmaciones sin llamada.", report=data["report"])
-        result = gates.evaluate(self.project, state, node["gate"], data, receipts)
+        try:
+            result = gates.evaluate(self.project, state, node["gate"], data, receipts)
+        except (KeyError, TypeError, AttributeError):
+            if not is_model:  # un nodo de código con un fallo es un error del arnés, no del modelo
+                raise
+            # JSON válido pero sin los campos del contrato de la fase: reanudable como una respuesta ilegible.
+            return failure("budget", "La respuesta del modelo no cumple el contrato de la fase; reanuda.",
+                           blockers=["invalid_model_output"])
         if result["ok"]:
             state.outputs[state.phase] = data
             result["output_hash"] = digest(data)

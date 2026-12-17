@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 from pathlib import Path
 
 from .storage import read, safe, write
@@ -17,15 +18,27 @@ def state_for(project: Path, version: str) -> dict:
     raise ValueError(f"No hay corrida completa para {version}")
 
 
+def admitted(project: Path, state: dict, name: str) -> Path:
+    """Un archivo de INPUT/raw tal como lo admitió la corrida (copia congelada en TRACE si existe)."""
+    frozen = project / "TRACE" / f"inputs-{state['run_id']}" / "INPUT" / "raw" / name
+    return frozen if frozen.exists() else project / "INPUT" / "raw" / name
+
+
 def oracle_of(project: Path, state: dict) -> dict:
-    """El oráculo tal como lo admitió la corrida (copia congelada en TRACE si existe)."""
-    frozen = project / "TRACE" / f"inputs-{state['run_id']}" / "INPUT" / "raw" / "e1_esperado.json"
-    return read(frozen if frozen.exists() else project / "INPUT" / "raw" / "e1_esperado.json")
+    return read(admitted(project, state, "e1_esperado.json"))
+
+
+def table_rows(project: Path, state: dict) -> dict[str, str]:
+    """Filas RF/RNF/AC/TC del enunciado admitido: la base determinista del análisis (la SPEC la redacta un modelo)."""
+    text = admitted(project, state, "enunciado_e1.md").read_text()
+    return {line.split("|")[1].strip(): line for line in text.splitlines() if re.match(r"\| E1-(RF|RNF|AC|TC)-\d+", line)}
 
 
 def impact(project: Path, old: str, new: str) -> dict:
     a, b = state_for(project, old), state_for(project, new)
     oa, ob = oracle_of(project, a), oracle_of(project, b)
+    ta, tb = table_rows(project, a), table_rows(project, b)
+    rows_changed = sorted(k for k in ta.keys() | tb.keys() if ta.get(k) != tb.get(k))
     cases_changed = sorted(k for k in oa.keys() | ob.keys()
                            if k.startswith("E1-TC-") and json.dumps(oa.get(k), sort_keys=True) != json.dumps(ob.get(k), sort_keys=True))
     inputs = sorted(k for k in set(a["seal"]) | set(b["seal"]) if a["seal"].get(k) != b["seal"].get(k))
@@ -46,22 +59,26 @@ def impact(project: Path, old: str, new: str) -> dict:
                             "removed": sum(1 for d in diff if d.startswith("-") and not d.startswith("---"))})
     report = lambda v: read(project / "OUTPUT" / v / "tests" / "report.json")["evidence"]["run_tests"][-1]["cases"]
     tests = {c["id"]: c["passed"] for c in report(new)}
-    result = {"from": old, "to": new, "input_changed": inputs, "requirements_changed": changed_rf,
+    requirements = [k for k in rows_changed if "-TC-" not in k]
+    tests_changed = sorted({k for k in rows_changed if "-TC-" in k} | set(cases_changed))
+    result = {"from": old, "to": new, "input_changed": inputs, "requirements_changed": requirements,
+              "tests_changed": tests_changed, "spec_text_changed": changed_rf,
               "oracle_cases_changed": cases_changed, "product_files_changed": product, "bench_after": tests,
               "all_green_after": all(tests.values()) and len(tests) >= 16}
     # CP-6: la predicción se escribe ANTES de correr v1.1; toda diferencia con lo observado es una divergencia.
     prediction = project / "EVIDENCE" / f"impact-prediction-{new}.json"
     if prediction.exists():
         said = read(prediction)
-        seen = {"requirements": set(changed_rf), "oracle_cases": set(cases_changed)}
+        seen = {"requirements": set(requirements), "tests": set(tests_changed)}
         result["divergences"] = {key: {"listed_not_touched": sorted(set(said.get(key, [])) - seen[key]),
                                        "touched_not_listed": sorted(seen[key] - set(said.get(key, [])))}
                                  for key in seen}
         result["prediction_matches"] = not any(v for d in result["divergences"].values() for v in d.values())
     lines = [f"# Análisis de impacto {old} → {new}", "",
              f"- Entradas cambiadas: {', '.join(inputs) or 'ninguna'}",
-             f"- Requisitos con texto distinto en SPEC: {', '.join(changed_rf) or 'ninguno'}",
-             f"- Casos del oráculo con entrada o hash distinto: {', '.join(cases_changed) or 'ninguno'}",
+             f"- Requisitos cambiados en el enunciado: {', '.join(requirements) or 'ninguno'}",
+             f"- Pruebas con entrada, salida o hash distinto: {', '.join(tests_changed) or 'ninguna'}",
+             f"- Requisitos que la SPEC redactó distinto (informativo, redacción del modelo): {', '.join(changed_rf) or 'ninguno'}",
              f"- Archivos del producto modificados: {len(product)}", "",
              "| Archivo | + | − |", "|---|---|---|"]
     lines += [f"| {p['file']} | {p['added']} | {p['removed']} |" for p in product]
@@ -74,5 +91,5 @@ def impact(project: Path, old: str, new: str) -> dict:
                          f"tocado y no listado {d['touched_not_listed'] or '∅'}")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.md"), "\n".join(lines) + "\n")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.json"), result)
-    ok = result["all_green_after"] and result.get("prediction_matches", True)
+    ok = result["all_green_after"] and result.get("prediction_matches") is True  # CP-6 exige predicción previa
     return {"status": "pass" if ok else "fail", **result}

@@ -24,6 +24,9 @@ def check(files: dict[str, str]) -> list[str]:
     for key, cmd in SCRIPTS.items():
         if pkg.get("scripts", {}).get(key) != cmd:
             issues.append(f"package.json: script {key} debe ser «{cmd}»")
+    lifecycle = [k for k in pkg.get("scripts", {}) if k.startswith(("pre", "post")) or k in {"install", "prepare"}]
+    if lifecycle:  # npm los ejecutaría implícitamente alrededor de test/start
+        issues.append(f"package.json: scripts de ciclo de vida no permitidos {sorted(lifecycle)}")
     if pkg.get("type") != "module":
         issues.append('package.json: "type" debe ser "module"')
     for field in ("dependencies", "devDependencies"):
