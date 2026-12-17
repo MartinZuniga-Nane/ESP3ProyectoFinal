@@ -91,5 +91,5 @@ def impact(project: Path, old: str, new: str) -> dict:
                          f"tocado y no listado {d['touched_not_listed'] or '∅'}")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.md"), "\n".join(lines) + "\n")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.json"), result)
-    ok = result["all_green_after"] and result.get("prediction_matches", True)
+    ok = result["all_green_after"] and result.get("prediction_matches") is True  # CP-6 exige predicción previa
     return {"status": "pass" if ok else "fail", **result}
