@@ -24,5 +24,8 @@ def test_perturbed_oracle_changes_every_board_hash():
     for case in ("E1-TC-01", "E1-TC-02", "E1-TC-03", "E1-TC-04", "E1-TC-06", "E1-TC-08"):
         assert derived[case]["sha256"] != ORACLE[case]["sha256"], case
         assert all(len(r) == 8 for r in derived[case]["estado_final"]["board"])
-    assert derived["E1-TC-08"]["estado_final"]["status"] == "playing"  # 42 fichas ya no llenan 56 casillas
+    tc08 = derived["E1-TC-08"]["estado_final"]
+    assert tc08["status"] == "draw" and tc08["seq"] == 56  # nueva secuencia: E1-RF-06 sigue cubierto
+    assert [e["code"] for e in derived["E1-TC-06"]["errores"]] == ["column_full"]
+    assert derived["E1-TC-06"]["estado_final"]["seq"] == 7
     assert derived["E1-TC-07"]["input"].startswith("R:8")

@@ -65,6 +65,36 @@ def play(cols_seq: list, cols: int = 7, rows: int = 6) -> dict:
     return {"input_cols": cols_seq, "errores": errors, "estado_final": state, "sha256": state_hash(state)}
 
 
+def draw_sequence(cols: int, rows: int, seed: int = 7) -> list[int]:
+    """Busca en profundidad, con orden pseudoaleatorio fijo, una partida completa sin cuatro en línea."""
+    order = list(range(cols))
+    state0 = initial(cols, rows)
+
+    def search(state: dict, path: list[int], budget: list[int]) -> list[int] | None:
+        if state["status"] == "draw":
+            return path
+        budget[0] -= 1
+        if budget[0] < 0:
+            return None
+        n = len(path)
+        for k in range(cols):
+            col = order[(k * 3 + n * 5 + seed) % cols]
+            nxt, code = move(state, col)
+            if code or nxt["status"] == "win":
+                continue
+            found = search(nxt, path + [col], budget)
+            if found:
+                return found
+        return None
+
+    for attempt in range(64):
+        result = search(state0, [], [200_000])
+        if result:
+            return result
+        seed += 1
+    raise ValueError("sin secuencia de empate")
+
+
 def derive_oracle(oracle: dict, cols: int, rows: int) -> dict:
     """Recalcula cada caso de secuencia con nuevas dimensiones; los casos de turno y rango se reescriben."""
     out = {"_derivado_de": "e1_esperado.json", "_dimensiones": {"cols": cols, "rows": rows},
@@ -72,6 +102,11 @@ def derive_oracle(oracle: dict, cols: int, rows: int) -> dict:
     for case, row in oracle.items():
         if "input_cols" in row:
             out[case] = play(row["input_cols"], cols, rows)
+    out["E1-TC-06"] = play([0] * (rows + 1), cols, rows)  # la (filas+1).ª jugada da column_full
+    out["E1-TC-06"]["estado_final"] = play([0] * rows, cols, rows)["estado_final"]
+    out["E1-TC-06"]["sha256"] = state_hash(out["E1-TC-06"]["estado_final"])
+    if out["E1-TC-08"]["estado_final"]["status"] != "draw":  # sin empate el caso dejaría de cubrir E1-RF-06
+        out["E1-TC-08"] = play(draw_sequence(cols, rows), cols, rows)
     s, _ = move(initial(cols, rows), 3)
     out["E1-TC-05"] = {"input": "R:3 ; R:4", "respuesta_2": {"ok": False, "code": "not_your_turn"},
                        "estado_final": s, "sha256": state_hash(s)}
