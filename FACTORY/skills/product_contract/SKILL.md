@@ -1,6 +1,6 @@
 ---
 name: product_contract
-version: 1.0.0
+version: 1.1.0
 description: Testable interface of the E-1 product (process, transport, session, test hooks, move log, canonical state). Use whenever code under WORK/server or WORK/package.json is written or reviewed.
 provenance: "Factory maintainers. Derived literally from PA-FAB-2026 §E1 (Listado E1-2, Tablas E1-1/E1-2) plus the decisions the black-box bench needs (FACTORY/harness/bench_e1.py). Deterministic check: FACTORY/skills/product_contract/check.py."
 allowed-tools: [fs_work, run_tests, e2e_browser, state_hash, secret_scan, dep_audit]
@@ -55,7 +55,8 @@ Room code: 6 chars from `ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789` via `crypto.randomI
 ### Reconnection and injected clock (E1-RF-08)
 - All time comes from an injectable clock object (`now()`); timers are evaluated against it.
 - When a player's socket closes, mark `connected:false` and broadcast state; if not resumed within
-  60 000 ms of clock time → `status:"forfeit"`, `winner` = the other color, `turn:null`, broadcast.
+  the reconnection window fixed by the SPEC for E1-RF-08 (never a value of your own: if the spec
+  does not state it, it is a blocking question) → `status:"forfeit"`, `winner` = the other color, `turn:null`, broadcast.
 - `resume{room,token}` within the window re-binds the player, re-sends `session` + current `state`.
 - `TEST_HOOKS=1` only: `{"type":"__clock","advance_ms":n}` advances the injected clock by n and
   immediately evaluates expirations. Without TEST_HOOKS this message → `invalid_message`.

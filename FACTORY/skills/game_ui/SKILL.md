@@ -1,7 +1,7 @@
 ---
 name: game_ui
 description: Visual system and component contract for the Cuatro en Línea web client. Use when the implementer writes or changes anything under WORK/client/.
-version: 1.0.0
+version: 1.1.0
 allowed-tools: [fs_work, e2e_browser]
 provenance: "Author: factory maintainers. Derived from E1-RF-10, E1-RF-12, E1-RNF-03 and notas_cliente.md (legible on a projector, red/yellow clearly distinguishable). No third-party assets."
 ---
@@ -50,7 +50,7 @@ Activate when a task touches `WORK/client/**` or a requirement among E1-RF-10, E
    banner below; a compact event log (last 5 server messages) for transparency.
 3. **Result overlay**: winner banner with the color, winning cells pulse, "Revancha" button showing
    who has accepted (both must accept; colors swap — E1-RF-09).
-4. **Reconnect toast**: when disconnected, a countdown (60 s) "Reconectando…" using the session
+4. **Reconnect toast**: when disconnected, a countdown of the reconnection window from the SPEC "Reconectando…" using the session
    token (E1-RF-08); on forfeit, a clear result message.
 
 ## Motion
