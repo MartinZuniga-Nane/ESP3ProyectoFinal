@@ -11,6 +11,9 @@ export interface RunState {
   select: (runId: string) => void;
 }
 
+const LIST_POLL_MS = 5000;
+const RUN_POLL_MS = 4000;
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
@@ -29,35 +32,50 @@ export function useRun(): RunState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // The run list is polled so a run started after the page opened shows up (and leaves demo mode).
   useEffect(() => {
     let alive = true;
-    getJson<RunSummary[]>("/api/runs")
-      .then((list) => {
-        if (!alive) return;
-        if (list.length === 0) throw new Error("no runs yet");
-        setRuns(list);
-        setSelected(list[0]!.runId);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setDemo(true);
-        setRuns([{ runId: demoRun.runId, project: demoRun.project, status: demoRun.status, increment: demoRun.increment, startedAt: demoRun.startedAt }]);
-        setRun(demoRun);
-        setLoading(false);
-      });
-    return () => { alive = false; };
+    const load = () =>
+      getJson<RunSummary[]>("/api/runs")
+        .then((list) => {
+          if (!alive) return;
+          if (list.length === 0) throw new Error("no runs yet");
+          setRuns(list);
+          setDemo(false);
+          setSelected((current) => current && list.some((r) => r.runId === current) ? current : list[0]!.runId);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setDemo((wasDemo) => {
+            if (!wasDemo) {
+              setRuns([{ runId: demoRun.runId, project: demoRun.project, status: demoRun.status, increment: demoRun.increment, startedAt: demoRun.startedAt }]);
+              setRun(demoRun);
+              setLoading(false);
+            }
+            return true;
+          });
+        });
+    void load();
+    const timer = window.setInterval(load, LIST_POLL_MS);
+    return () => { alive = false; window.clearInterval(timer); };
   }, []);
 
+  // A running run is re-read every few seconds; a closed one is read once. A failed poll keeps the last good view.
+  const status = run?.status;
   useEffect(() => {
     if (!selected || demo) return;
     let alive = true;
-    setLoading(true);
-    getJson<RunView>(`/api/runs/${encodeURIComponent(selected)}`)
-      .then((r) => { if (alive) { setRun(r); setError(null); } })
-      .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : String(e)); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [selected, demo]);
+    const load = (first: boolean) => {
+      if (first) setLoading(true);
+      return getJson<RunView>(`/api/runs/${encodeURIComponent(selected)}`)
+        .then((r) => { if (alive) { setRun(r); setError(null); } })
+        .catch((e: unknown) => { if (alive && first) setError(e instanceof Error ? e.message : String(e)); })
+        .finally(() => { if (alive && first) setLoading(false); });
+    };
+    void load(true);
+    const timer = status === "running" ? window.setInterval(() => void load(false), RUN_POLL_MS) : undefined;
+    return () => { alive = false; if (timer) window.clearInterval(timer); };
+  }, [selected, demo, status]);
 
   return { run, runs, demo, loading, error, select: setSelected };
 }
