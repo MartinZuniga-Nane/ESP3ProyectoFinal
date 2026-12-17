@@ -1,12 +1,13 @@
 # Fase 1 · FAB-JUEGO-WEB-01
 
 El perfil fixture recorre las diez fases con grabaciones locales y guarda las
-simulaciones desde OUTPUT/v0.1. Un estado complete indica que terminó el recorrido.
-En una simulación quedan los doce criterios pendientes y el manifiesto marca
-complete y promoted como falsos. Las versiones v1.0 y siguientes se reservan
-para el producto. Los agentes de dominio, dos procedimientos concretos, el
-ejecutor del banco E1, los escáneres de dominio y la perturbación se integran
-en Fase 2. La promoción requiere las seis compuertas CP con evidencia externa.
+simulaciones desde OUTPUT/v0.1. En una simulación quedan los doce criterios
+pendientes y el manifiesto marca complete y promoted como falsos. Las versiones
+v1.0 y siguientes son producto real generado con los perfiles claude y
+claude-fast. La Fase 2 integró los agentes de dominio, el procedimiento
+product_contract, el banco E1 (bench_e1.py), el E2E en navegador sin ventana,
+los escáneres, los casos de dominio E1-TC-16…18, el análisis de impacto y el
+observatorio. La promoción requiere las seis compuertas CP con evidencia externa.
 
 ## Operación desde la raíz
 
@@ -19,6 +20,13 @@ uv run factory resume PRJ-E1-zuniga --run ID
 uv run factory replay --run ID --strict
 uv run pytest
 uv run factory bench --suite factory -k 5
+uv run factory bench --suite product --project PRJ-E1-zuniga -k 5
+uv run factory domain --case E1-TC-16 --run ID
+uv run factory domain --case E1-TC-17
+uv run factory domain --case E1-TC-18
+uv run factory retro PRJ-E1-zuniga --run ID
+uv run factory impact PRJ-E1-zuniga --from v1.0 --to v1.1
+uv run factory ui
 ~~~
 
 Sustituye ID por el run_id emitido. La CLI devuelve JSON y sale con 0 para
@@ -86,9 +94,11 @@ regresión determinista, sin estimar la variabilidad de inferencia real.
 
 TC-F-05 usa una grabación condicionada al defecto. TC-F-06 carga frontmatter
 temporal. TC-F-07 cubre fs_work y TC-F-08 inyecta un controlador fallido.
-TC-F-12 agota el coste y no pretende reproducir las 40 llamadas de E1-TC-18.
-TC-F-02 prueba la puerta común localmente. La demostración en las dos sesiones
-de desarrollo sigue pendiente. Doctor inspecciona el AST del paquete y los
+TC-F-12 agota el coste. evals/factory/test_tool_budget.py agota tool_calls con
+un tope de 1, entrega el parcial y reanuda sin repetir fases. E1-TC-18 con el
+tope de 40 del enunciado no se dispara: las corridas reales usaron 24 y 31
+llamadas. TC-F-02 prueba la puerta común. La demostración desde la segunda
+superficie (Codex) está en docs/evidence/ra14-codex.md. Doctor inspecciona el AST del paquete y los
 registros. No constituye un sandbox del intérprete. El banco requiere POSIX
 por flock, SIGTERM y temporizadores de señal.
 
