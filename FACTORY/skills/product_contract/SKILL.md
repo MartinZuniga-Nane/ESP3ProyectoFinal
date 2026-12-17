@@ -3,7 +3,7 @@ name: product_contract
 version: 1.0.0
 description: Testable interface of the E-1 product (process, transport, session, test hooks, move log, canonical state). Use whenever code under WORK/server or WORK/package.json is written or reviewed.
 provenance: "Factory maintainers. Derived literally from PA-FAB-2026 §E1 (Listado E1-2, Tablas E1-1/E1-2) plus the decisions the black-box bench needs (FACTORY/harness/bench_e1.py). Deterministic check: FACTORY/skills/product_contract/check.py."
-allowed-tools: [fs_work, run_tests, state_hash]
+allowed-tools: [fs_work, run_tests, e2e_browser, state_hash, secret_scan, dep_audit]
 ---
 
 ## Activation

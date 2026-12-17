@@ -11,13 +11,15 @@ phases:
     type: model
     profile: fixture
     context: [order, input]
+    skills: [product_contract]
     gate: coverage
     next: clarify
   clarify:
     node: especificador
     type: model
     profile: fixture
-    context: [order, specify]
+    context: [order, input, specify]
+    skills: [product_contract]
     gate: clarified
     next: context
   context:
@@ -31,20 +33,23 @@ phases:
     type: model
     profile: fixture
     context: [order, specify, clarify]
+    skills: [product_contract, game_ui]
     gate: consistent
     next: tasks
   tasks:
     node: planificador
     type: model
     profile: fixture
-    context: [specify, plan]
+    context: [specify, clarify, plan]
+    skills: [product_contract, game_ui]
     gate: mapped
     next: implement
   implement:
     node: implementador
     type: model
     profile: fixture
-    context: [specify, clarify, plan, tasks, feedback]
+    context: [specify, clarify, plan, tasks, feedback, work, current_task, INPUT/raw/e1_esperado.json]
+    skills: [product_contract, game_ui]
     allowed_tools: [fs_work]
     gate: sandbox
     next: qa
@@ -52,7 +57,9 @@ phases:
     node: verificador
     type: model
     profile: fixture
-    context: [work, specify, INPUT/raw/e1_esperado.json]
+    context: [work, specify, clarify, INPUT/raw/e1_esperado.json]
+    skills: [product_contract]
+    allowed_tools: [run_tests, e2e_browser, state_hash, secret_scan, dep_audit]
     gate: critical
     on_defects: implement
     next: validate
