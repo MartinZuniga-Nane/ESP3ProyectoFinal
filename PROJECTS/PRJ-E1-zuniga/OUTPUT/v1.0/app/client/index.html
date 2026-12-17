@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Cuatro en Línea</title>
+  <!-- E1-RNF-03: solo recursos del propio servidor; fuentes del sistema e iconos SVG inline. -->
+  <link rel="stylesheet" href="/client/styles/tokens.css">
+  <link rel="stylesheet" href="/client/styles/app.css">
+  <script type="module" src="/client/main.ts"></script>
+</head>
+<body>
+  <a class="skip-link" href="#board">Ir al tablero</a>
+  <main id="app" class="app">
+    <!-- Lobby (game_ui, Layout 1) -->
+    <section id="lobby" class="lobby" aria-labelledby="lobby-title">
+      <header class="hero">
+        <svg class="hero-logo" viewBox="0 0 48 48" width="64" height="64" aria-hidden="true" focusable="false">
+          <rect class="logo-frame" x="2" y="2" width="44" height="44" rx="10" fill="currentColor" opacity=".18"></rect>
+          <circle class="logo-r" cx="16" cy="16" r="7" fill="currentColor"></circle>
+          <circle class="logo-a" cx="32" cy="16" r="7" fill="currentColor"></circle>
+          <circle class="logo-a" cx="16" cy="32" r="7" fill="currentColor"></circle>
+          <circle class="logo-r" cx="32" cy="32" r="7" fill="currentColor"></circle>
+        </svg>
+        <h1 id="lobby-title" class="hero-title">Cuatro en Línea</h1>
+        <p class="hero-sub">Crea una sala y comparte el código, o únete a la sala de otra persona.</p>
+      </header>
+      <form id="lobby-form" class="panel lobby-form" autocomplete="off" novalidate>
+        <!-- E1-RF-12: apodo de 1 a 16 caracteres, contador en vivo y aviso nick_invalid inline. -->
+        <div class="field">
+          <label class="field-label" for="nick">Tu apodo</label>
+          <div class="field-row">
+            <input id="nick" data-testid="nick" name="nick" type="text" spellcheck="false" required aria-describedby="nick-counter nick-error">
+            <span id="nick-counter" class="counter" aria-live="polite">0/16</span>
+          </div>
+          <p id="nick-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <div class="lobby-actions">
+          <button id="create" data-testid="create" class="btn btn-primary" type="button">Crear sala</button>
+        </div>
+        <div class="divider" role="separator"><span>o</span></div>
+        <!-- E1-RF-01: código de 6 caracteres del alfabeto A–Z y 2–9. -->
+        <div class="field">
+          <label class="field-label" for="join-code">Código de sala</label>
+          <div class="field-row">
+            <input id="join-code" data-testid="join-code" name="join-code" type="text" maxlength="6" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z2-9]{6}" placeholder="K7M2QX" aria-describedby="join-hint">
+            <button id="join" data-testid="join" class="btn" type="button">Unirse</button>
+          </div>
+          <p id="join-hint" class="field-hint">6 caracteres: letras A–Z y números 2–9.</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sala (game_ui, Layout 2). E1-RF-10: tablero, estado, jugadores, código y espectadores. -->
+    <section id="room" class="room" aria-label="Sala de juego" hidden>
+      <header class="room-header panel">
+        <div class="room-chip">
+          <span id="room-code" data-testid="room-code" class="room-code">Sala</span>
+          <button id="copy-code" class="btn btn-icon" type="button" aria-label="Copiar código de sala" title="Copiar código">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+          </button>
+        </div>
+        <p class="spectator-chip">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"></path><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+          <span id="spectators" data-testid="spectators" class="spectators">0 espectadores</span>
+        </p>
+        <button id="leave" class="btn btn-ghost" type="button">Salir</button>
+      </header>
+
+      <div class="players">
+        <article id="player-R" data-testid="player-R" class="player-card panel" data-color="R" data-connected="true" aria-label="Jugador rojo">
+          <span class="swatch swatch-R" aria-hidden="true"></span>
+          <div class="player-text">
+            <span class="player-nick" data-role="nick">Esperando…</span>
+            <span class="player-color">Rojo</span>
+          </div>
+          <span class="conn-dot" data-role="conn" aria-hidden="true"></span>
+          <span class="turn-badge" data-role="turn">tu turno</span>
+        </article>
+        <article id="player-A" data-testid="player-A" class="player-card panel" data-color="A" data-connected="true" aria-label="Jugador amarillo">
+          <span class="swatch swatch-A" aria-hidden="true"></span>
+          <div class="player-text">
+            <span class="player-nick" data-role="nick">Esperando…</span>
+            <span class="player-color">Amarillo</span>
+          </div>
+          <span class="conn-dot" data-role="conn" aria-hidden="true"></span>
+          <span class="turn-badge" data-role="turn">tu turno</span>
+        </article>
+      </div>
+
+      <!-- Columnas y celdas las genera board.ts a partir de state.board (E1-RF-03: sin literales). -->
+      <div class="board-wrap">
+        <div id="columns" class="columns" role="toolbar" aria-label="Columnas" aria-controls="board"></div>
+        <div id="board" data-testid="board" data-seq="0" class="board" role="grid" aria-label="Tablero" tabindex="-1"></div>
+      </div>
+
+      <p id="status" data-testid="status" class="status" role="status" aria-live="polite">Conectando…</p>
+
+      <section class="event-log panel" aria-labelledby="event-log-title">
+        <h2 id="event-log-title" class="event-log-title">Últimos mensajes del servidor</h2>
+        <ol id="event-log" class="event-log-list"></ol>
+      </section>
+    </section>
+  </main>
+
+  <!-- Resultado y revancha (game_ui, Layout 3; E1-RF-09). -->
+  <div id="result-overlay" class="overlay" role="dialog" aria-modal="false" aria-labelledby="result-title" hidden>
+    <div class="overlay-card panel">
+      <h2 id="result-title" class="result-title"></h2>
+      <p id="result-detail" class="result-detail"></p>
+      <ul id="rematch-accepted" class="rematch-accepted" aria-label="Revancha aceptada por"></ul>
+      <div class="overlay-actions">
+        <button id="rematch" data-testid="rematch" class="btn btn-primary" type="button">Revancha</button>
+        <button id="overlay-close" class="btn btn-ghost" type="button">Ver tablero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Avisos: reconexión con cuenta atrás (E1-RF-08) y errores del servidor. -->
+  <div class="toasts">
+    <div id="reconnect-toast" class="toast toast-reconnect" role="status" aria-live="polite" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="toast-text">Reconectando…</span>
+      <span id="reconnect-countdown" class="countdown"></span>
+    </div>
+    <div id="error-toast" class="toast toast-error" role="alert" hidden></div>
+  </div>
+
+  <noscript><p class="noscript">Este juego necesita JavaScript activado.</p></noscript>
+</body>
+</html>

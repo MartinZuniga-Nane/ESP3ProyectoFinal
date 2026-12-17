@@ -32,3 +32,6 @@ secrets/
 
 # Factory runtime scratch (runs are committed explicitly under PROJECTS/<id>/)
 .factory-tmp/
+
+# Factory scratch: the published product lives in OUTPUT/v*/app
+PROJECTS/*/WORK/

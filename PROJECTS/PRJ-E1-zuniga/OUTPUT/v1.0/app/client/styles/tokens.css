@@ -1,0 +1,23 @@
+/* Tokens del sistema de diseño game_ui, tema 'arcade night'.
+   Sin recursos externos (E1-RNF-03): pila de fuentes del sistema. */
+:root {
+  --bg: #070b18;
+  --panel: rgba(18, 26, 52, .72);
+  --line: rgba(130, 150, 210, .16);
+  --text: #eef1ff;
+  --muted: #9aa5cc;
+  --red: #ff4d6d;
+  --red-deep: #c5223f;
+  --yellow: #ffc94d;
+  --yellow-deep: #d49a12;
+  --board: #1b3a8c;
+  --board-deep: #10245c;
+  --ok: #3ee6b0;
+  --danger: #ff6b6b;
+  --radius: 18px;
+
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background-color: var(--bg);
+}
