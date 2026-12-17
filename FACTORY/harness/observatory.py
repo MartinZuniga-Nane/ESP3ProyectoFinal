@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 import yaml
 
-from .bench_e1 import state_hash
+from FACTORY.tools import reference
 from .storage import ROOT, identifier, read
 
 KIND = {"intake": "code", "context": "code", "validate": "code", "close": "code"}
@@ -218,41 +218,20 @@ def gates_view(project: Path, state: dict, product: list[dict], matrix: list[dic
 
 
 def showcase(project: Path) -> dict:
+    """TC-03 reconstruido con el motor de referencia; el último hash se contrasta con el oráculo."""
     oracle = read(project / "INPUT" / "raw" / "e1_esperado.json")
-    case = oracle["E1-TC-03"]
-    board = [["."] * 7 for _ in range(6)]
-    snaps, color = [], "R"
-    snaps.append(snapshot(board, 0, "playing", "R", None, [], None))
+    board0 = oracle["estado_inicial"]["estado"]["board"]
+    case, state = oracle["E1-TC-03"], reference.initial(len(board0[0]), len(board0))
+    snaps = [snapshot(state, None)]
     for i, col in enumerate(case["input_cols"], 1):
-        row = max(r for r in range(6) if board[r][col] == ".")
-        board[row][col] = color
-        cells = winning(board, row, col)
-        last = i == len(case["input_cols"])
-        status = "win" if cells else "playing"
-        color = "A" if color == "R" else "R"
-        snaps.append(snapshot(board, i, status, None if cells else color, board[row][col] if cells else None, cells,
-                              case.get("sha256") if last else None))
+        state, _ = reference.move(state, col)
+        snaps.append(snapshot(state, case["sha256"] if i == len(case["input_cols"]) else None))
     return {"caseId": "E1-TC-03", "snapshots": snaps}
 
 
-def winning(board: list[list[str]], row: int, col: int) -> list[list[int]]:
-    me, cells = board[row][col], set()
-    for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
-        line = [(row, col)]
-        for sign in (1, -1):
-            r, c = row + dr * sign, col + dc * sign
-            while 0 <= r < 6 and 0 <= c < 7 and board[r][c] == me:
-                line.append((r, c))
-                r, c = r + dr * sign, c + dc * sign
-        if len(line) >= 4:
-            cells.update(line)
-    return [list(c) for c in sorted(cells)]
-
-
-def snapshot(board, seq, status, turn, winner, cells, oracle_hash) -> dict:
-    rows = ["".join(r) for r in board]
-    canon = {"board": rows, "seq": seq, "status": status, "turn": turn, "winner": winner, "win_cells": cells}
-    snap = dict(seq=seq, board=rows, status=status, turn=turn, winner=winner, winCells=cells, hash=state_hash(canon))
+def snapshot(state: dict, oracle_hash: str | None) -> dict:
+    snap = dict(seq=state["seq"], board=state["board"], status=state["status"], turn=state["turn"],
+                winner=state["winner"], winCells=state["win_cells"], hash=reference.state_hash(state))
     if oracle_hash:
         snap["oracleHash"] = oracle_hash
     return snap
