@@ -9,7 +9,7 @@ phases:
   specify:
     node: especificador
     type: model
-    profile: fixture
+    profile: claude-fast
     context: [order, input]
     skills: [product_contract]
     gate: coverage
@@ -17,7 +17,7 @@ phases:
   clarify:
     node: especificador
     type: model
-    profile: fixture
+    profile: claude-fast
     context: [order, input, specify]
     skills: [product_contract]
     gate: clarified
@@ -31,7 +31,7 @@ phases:
   plan:
     node: planificador
     type: model
-    profile: fixture
+    profile: claude
     context: [order, specify, clarify]
     skills: [product_contract, game_ui]
     gate: consistent
@@ -39,7 +39,7 @@ phases:
   tasks:
     node: planificador
     type: model
-    profile: fixture
+    profile: claude
     context: [specify, clarify, plan]
     skills: [product_contract, game_ui]
     gate: mapped
@@ -47,7 +47,7 @@ phases:
   implement:
     node: implementador
     type: model
-    profile: fixture
+    profile: claude
     context: [specify, clarify, plan, tasks, feedback, work, current_task, INPUT/raw/e1_esperado.json]
     skills: [product_contract, game_ui]
     allowed_tools: [fs_work]
@@ -56,7 +56,7 @@ phases:
   qa:
     node: verificador
     type: model
-    profile: fixture
+    profile: claude-fast
     context: [work, specify, clarify, INPUT/raw/e1_esperado.json]
     skills: [product_contract]
     allowed_tools: [run_tests, e2e_browser, state_hash, secret_scan, dep_audit]
