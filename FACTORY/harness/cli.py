@@ -16,6 +16,9 @@ def dispatch(args: argparse.Namespace) -> dict:
             from .bench import bench_product
             return bench_product(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.k)
         return bench(args.k)
+    if args.command == "impact":
+        from .impact import impact
+        return impact(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.old, args.new)
     if args.command == "retro":
         from .retro import retro
         return retro(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.run)
@@ -48,6 +51,10 @@ def main() -> int:
         command.add_argument("project")
         if name == "resume":
             command.add_argument("--run", required=True)
+    command = commands.add_parser("impact", help="análisis de impacto entre dos incrementos")
+    command.add_argument("project")
+    command.add_argument("--from", dest="old", default="v1.0")
+    command.add_argument("--to", dest="new", default="v1.1")
     command = commands.add_parser("retro", help="propuestas de memoria desde la traza de una corrida")
     command.add_argument("project")
     command.add_argument("--run", required=True)
