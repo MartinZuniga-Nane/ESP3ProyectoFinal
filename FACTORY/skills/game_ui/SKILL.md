@@ -22,6 +22,8 @@ Activate when a task touches `WORK/client/**` or a requirement among E1-RF-10, E
    lobby: `nick` (input), `create` (button), `join-code` (input), `join` (button);
    room: `board` (with `data-seq="<seq>"` updated on every state), `status` (turn or result),
    `player-R` / `player-A` (nick + color, nick via textContent), `room-code`, `spectators`;
+   `room-code` shows the 6-character code as its own word (e.g. `Sala K7M2QX`), and the six room ids above
+   stay visible (not `hidden`, not `display:none`) while in a room;
    one clickable control per column `col-0` … `col-<width-1>` (width and height come from the SPEC, E1-RF-03; never hardcode them); every cell `cell-<row>-<col>` and every winning
    cell carries `data-win="true"`. Structure: `client/index.html`, `client/styles/*.css`,
    `client/*.ts` (served as JS by the server via type stripping; import with `.ts` extension).
