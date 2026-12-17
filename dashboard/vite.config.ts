@@ -10,5 +10,6 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://127.0.0.1:8765" },
   },
-  build: { outDir: "dist", sourcemap: false },
+  // No inlined data: URIs: the observatory serves a strict CSP (default-src 'self').
+  build: { outDir: "dist", sourcemap: false, assetsInlineLimit: 0 },
 });
