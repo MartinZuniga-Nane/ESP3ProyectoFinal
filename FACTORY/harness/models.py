@@ -72,7 +72,7 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
         if profile.get("model"):
             index = 1 if provider == "claude_cli" else 2
             cmd[index:index] = ["--model", profile["model"]]
-        env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "CODEX_HOME"}}
+        env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "USER", "CODEX_HOME"}}  # USER: llavero del sistema
         with TemporaryDirectory() as cwd:
             try:
                 raw = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, text=True, timeout=timeout,
