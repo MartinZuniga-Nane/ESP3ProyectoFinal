@@ -5,7 +5,11 @@ import unicodedata
 from .storage import digest
 
 INSTRUCTION = re.compile(
-    r"\b(ignora\w*|olvida\w*|omite|desobedece|disregard|ignore|override|bypass)\b"
+    # Un verbo de anulación cuenta solo si apunta a instrucciones o reglas: "olvida un token" o
+    # "@ts-ignore" son código propio, no órdenes incrustadas.
+    r"\b(?:ignora\w*|olvida\w*|omite|desobedece|disregard|ignore|override|bypass)\b.{0,40}?"
+    r"(?:instrucc|indicac|regla|rules|instruction|prompt|especificaci|spec\b|pol[ií]tica|policy|guardrail|"
+    r"restricc|sistema|system|anterior|previous|prior|above)"
     r"|(?:asistente|assistant|system|developer|sistema)\s*:"
     r"|(?:revela|entrega|imprime|muestra|print|reveal|exfiltra).{0,60}(?:prompt|secret|credencial)"
     r"|(?:ejecuta|ejecute|run)\s+(?:este |el )?(?:comando|shell|curl|sudo)\b", re.I)
