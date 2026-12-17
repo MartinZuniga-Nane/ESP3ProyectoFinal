@@ -17,8 +17,17 @@ def state_for(project: Path, version: str) -> dict:
     raise ValueError(f"No hay corrida completa para {version}")
 
 
+def oracle_of(project: Path, state: dict) -> dict:
+    """El oráculo tal como lo admitió la corrida (copia congelada en TRACE si existe)."""
+    frozen = project / "TRACE" / f"inputs-{state['run_id']}" / "INPUT" / "raw" / "e1_esperado.json"
+    return read(frozen if frozen.exists() else project / "INPUT" / "raw" / "e1_esperado.json")
+
+
 def impact(project: Path, old: str, new: str) -> dict:
     a, b = state_for(project, old), state_for(project, new)
+    oa, ob = oracle_of(project, a), oracle_of(project, b)
+    cases_changed = sorted(k for k in oa.keys() | ob.keys()
+                           if k.startswith("E1-TC-") and json.dumps(oa.get(k), sort_keys=True) != json.dumps(ob.get(k), sort_keys=True))
     inputs = sorted(k for k in set(a["seal"]) | set(b["seal"]) if a["seal"].get(k) != b["seal"].get(k))
     reqs_a = {r["rf"]: r for r in a["outputs"]["specify"]["requirements"]}
     reqs_b = {r["rf"]: r for r in b["outputs"]["specify"]["requirements"]}
@@ -38,15 +47,32 @@ def impact(project: Path, old: str, new: str) -> dict:
     report = lambda v: read(project / "OUTPUT" / v / "tests" / "report.json")["evidence"]["run_tests"][-1]["cases"]
     tests = {c["id"]: c["passed"] for c in report(new)}
     result = {"from": old, "to": new, "input_changed": inputs, "requirements_changed": changed_rf,
-              "product_files_changed": product, "bench_after": tests,
+              "oracle_cases_changed": cases_changed, "product_files_changed": product, "bench_after": tests,
               "all_green_after": all(tests.values()) and len(tests) >= 16}
+    # CP-6: la predicción se escribe ANTES de correr v1.1; toda diferencia con lo observado es una divergencia.
+    prediction = project / "EVIDENCE" / f"impact-prediction-{new}.json"
+    if prediction.exists():
+        said = read(prediction)
+        seen = {"requirements": set(changed_rf), "oracle_cases": set(cases_changed)}
+        result["divergences"] = {key: {"listed_not_touched": sorted(set(said.get(key, [])) - seen[key]),
+                                       "touched_not_listed": sorted(seen[key] - set(said.get(key, [])))}
+                                 for key in seen}
+        result["prediction_matches"] = not any(v for d in result["divergences"].values() for v in d.values())
     lines = [f"# Análisis de impacto {old} → {new}", "",
              f"- Entradas cambiadas: {', '.join(inputs) or 'ninguna'}",
              f"- Requisitos con texto distinto en SPEC: {', '.join(changed_rf) or 'ninguno'}",
+             f"- Casos del oráculo con entrada o hash distinto: {', '.join(cases_changed) or 'ninguno'}",
              f"- Archivos del producto modificados: {len(product)}", "",
              "| Archivo | + | − |", "|---|---|---|"]
     lines += [f"| {p['file']} | {p['added']} | {p['removed']} |" for p in product]
     lines += ["", f"Banco E1 sobre {new}: {sum(tests.values())}/{len(tests)} casos en verde."]
+    if "divergences" in result:
+        lines += ["", "## Predicción previa frente a lo observado",
+                  f"Coincide: {'sí' if result['prediction_matches'] else 'no'}"]
+        for key, d in result["divergences"].items():
+            lines.append(f"- {key}: listado y no tocado {d['listed_not_touched'] or '∅'}; "
+                         f"tocado y no listado {d['touched_not_listed'] or '∅'}")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.md"), "\n".join(lines) + "\n")
     write(safe(project, f"EVIDENCE/impact-{old}-{new}.json"), result)
-    return {"status": "pass" if result["all_green_after"] else "fail", **result}
+    ok = result["all_green_after"] and result.get("prediction_matches", True)
+    return {"status": "pass" if ok else "fail", **result}
