@@ -128,6 +128,11 @@ def static_checks(box: Path) -> list[str]:
     return contract_check(files) + ui_check(files)
 
 
+def precheck(project: Path, box: Path) -> list[str]:
+    """Contrato estático y dependencias aprobadas: condición para ejecutar cualquier código generado."""
+    return static_checks(box) + dependency_audit(project)["issues"]
+
+
 def run_tests(project: Path, run_id: str, seq: int, args: dict) -> dict:
     """Pruebas del implementador + typecheck + banco E1 de caja negra contra el oráculo."""
     if not (project / "WORK" / "package.json").exists():
@@ -140,7 +145,7 @@ def run_tests(project: Path, run_id: str, seq: int, args: dict) -> dict:
     if statics or not deps["ok"]:
         # El código generado no se ejecuta si incumple el contrato estático o trae dependencias sin aprobar.
         return {"passed": False, "cases": [], "metrics": {}, "unit": {"code": None, "ms": 0}, "typecheck": {"code": None},
-                "failures": (statics + deps["issues"])[:30]}
+                "failures": precheck(project, box)[:30]}
     unit = sh(["npm", "test", "--silent"], box, 120)
     types = sh(["npm", "run", "typecheck", "--silent"], box, 120)
     oracle = read(project / "INPUT" / "raw" / "e1_esperado.json")
@@ -194,6 +199,9 @@ def e2e_browser(project: Path, run_id: str, seq: int, args: dict) -> dict:
     from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
     box = sandbox(project, run_id, seq)
+    blocked = precheck(project, box)
+    if blocked:  # misma condición que run_tests: nada se ejecuta sin pasar el contrato estático
+        return {"passed": False, "elements": {}, "problems": blocked[:30], "screenshots": [], "external_requests": 0}
     shots = project / "EVIDENCE" / run_id / str(seq)
     shots.mkdir(parents=True, exist_ok=True)
     cols = read(project / "INPUT" / "raw" / "e1_esperado.json")["E1-TC-03"]["input_cols"]
