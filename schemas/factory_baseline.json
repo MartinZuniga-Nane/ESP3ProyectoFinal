@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "suite": {
+      "const": "factory"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "k": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pass@1": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "pass^k": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "wilson_95": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cost_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "latency_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cases": {
+      "type": "object",
+      "minProperties": 15,
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        },
+        "minItems": 1
+      }
+    },
+    "promotable": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "suite",
+    "provider",
+    "k",
+    "pass@1",
+    "pass^k",
+    "wilson_95",
+    "cost_usd",
+    "latency_ms",
+    "cases",
+    "promotable"
+  ],
+  "additionalProperties": false
+}
