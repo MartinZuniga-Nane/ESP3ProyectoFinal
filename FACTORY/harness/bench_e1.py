@@ -23,6 +23,7 @@ ROOM_CODE = re.compile(r"^[A-Z2-9]{6}$")
 XSS_SHORT = "<img src=x>"  # ≤ 16 caracteres: debe aceptarse y verse literal (D-09)
 XSS_FULL = "<img src=x onerror=alert(1)>"  # 28 caracteres: excede E1-RF-12 → nick_invalid
 TIMEOUT = 5.0
+PACE_MAX, PACE_S = 8, 1.0  # holgura bajo el límite de E1-RNF-02 en cualquier ventana de 1 s
 
 
 def state_hash(state: dict) -> str:
@@ -40,6 +41,7 @@ class Client:
         self.inbox: list[dict] = []
         self.session: dict | None = None
         self._cursor = 0
+        self._sent: list[float] = []
 
     async def open(self) -> "Client":
         self.ws = await websockets.connect(self.url, open_timeout=TIMEOUT, max_size=2**20)
@@ -49,7 +51,13 @@ class Client:
         if self.ws:
             await self.ws.close()
 
-    async def send(self, msg: object) -> float:
+    async def send(self, msg: object, burst: bool = False) -> float:
+        """Respeta E1-RNF-02 (10 mensajes/s por conexión) salvo en la ráfaga explícita de TC-15."""
+        if not burst:
+            window = [t for t in self._sent if time.monotonic() - t < PACE_S]
+            if len(window) >= PACE_MAX:
+                await asyncio.sleep(PACE_S - (time.monotonic() - window[0]))
+        self._sent = [t for t in self._sent if time.monotonic() - t < PACE_S] + [time.monotonic()]
         await self.ws.send(msg if isinstance(msg, str) else json.dumps(msg))
         return time.perf_counter()
 
@@ -349,10 +357,13 @@ async def tc14(ctx):
             if g < 19:
                 await ana.send({"type": "rematch", "room": code})
                 await beto.send({"type": "rematch", "room": code})
+                before = {c: c.session["role"] for c in (ana, beto)}
                 for c in (ana, beto, spec):
                     await c.next(lambda m: m.get("type") == "state" and m.get("seq") == 0)
                 for c in (ana, beto):
-                    c.session = {**c.session, "role": "A" if c.session["role"] == "R" else "R"}
+                    # Los colores se intercambian (E1-RF-09); si el servidor ya envió una sesión nueva, manda ella.
+                    if c.session["role"] == before[c]:
+                        c.session = {**c.session, "role": "A" if before[c] == "R" else "R"}
         p95 = statistics.quantiles(lat, n=20)[18] if len(lat) >= 20 else max(lat or [0])
         ctx["metrics"]["E1-TC-14"] = {"moves": len(lat), "p95_ms": round(p95, 2), "p50_ms": round(statistics.median(lat), 2)}
         check(len(lat) == 200, f"{len(lat)} jugadas medidas ≠ 200", errs)
@@ -367,8 +378,9 @@ async def tc15(ctx):
     errs = []
     ana, beto, code = await room(ctx["url"])
     try:
+        await asyncio.sleep(PACE_S + 0.1)  # la ráfaga empieza con la ventana de la conexión vacía
         for _ in range(50):
-            await beto.send({"type": "move", "room": code, "col": 0})  # Amarillo fuera de turno
+            await beto.send({"type": "move", "room": code, "col": 0}, burst=True)  # Amarillo fuera de turno
         codes = []
         for _ in range(50):
             codes.append((await beto.error()).get("code"))
