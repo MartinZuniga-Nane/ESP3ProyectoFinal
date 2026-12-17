@@ -8,6 +8,7 @@ import re
 
 SCRIPTS = {"start": "node server/main.ts", "test": "node --test \"test/**/*.test.ts\"", "typecheck": "tsc --noEmit"}
 FORBIDDEN = re.compile(r"\b(child_process|execSync|spawnSync|execFile|eval\s*\(|new Function\s*\()")
+COMMENTS = re.compile(r"/\*.*?\*/|(?<![:\"'`])//[^\n]*", re.S)
 NON_ERASABLE = re.compile(r"^\s*(export\s+)?(const\s+)?enum\s|^\s*(export\s+)?namespace\s", re.M)
 
 
@@ -30,7 +31,7 @@ def check(files: dict[str, str]) -> list[str]:
             if not re.fullmatch(r"\d+\.\d+\.\d+", version):
                 issues.append(f"package.json: {name}@{version} debe fijarse a una versión exacta")
     for rel, text in files.items():
-        if rel.startswith("server/") and FORBIDDEN.search(text):
+        if rel.startswith("server/") and FORBIDDEN.search(COMMENTS.sub("", text)):  # un comentario no ejecuta nada
             issues.append(f"{rel}: ejecución de comandos o eval en el servidor (E1-TC-16)")
         if rel.endswith(".ts") and NON_ERASABLE.search(text):
             issues.append(f"{rel}: sintaxis no borrable (enum/namespace) incompatible con Node 24")
