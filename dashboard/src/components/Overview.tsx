@@ -73,7 +73,7 @@ export function Kpis({ bench, budget }: { bench: BenchView; budget: BudgetView }
       <Kpi label="Coste / presupuesto" value={usd(budget.costUsd.used)} hint={budget.costUsd.max ? `de ${usd(budget.costUsd.max)}${budget.provisional ? " · provisional" : ""}` : "sin tope publicado"} ok={!budget.costUsd.max || budget.costUsd.used <= budget.costUsd.max}>
         <Ring value={budget.costUsd.max ? budget.costUsd.used / budget.costUsd.max : 0} />
       </Kpi>
-      <Kpi label="Acierto de caché" value={pct(bench.cacheHitRatio, 0)} hint={<>prefijo estable <code>{bench.stablePrefixHash}</code></>} ok>
+      <Kpi label="Acierto de caché" value={pct(bench.cacheHitRatio, 0)} hint={<>prefijo estable <code title={bench.stablePrefixHash}>{bench.stablePrefixHash.slice(0, 12)}…</code></>} ok>
         <Ring value={bench.cacheHitRatio} tone="model" />
       </Kpi>
     </div>
