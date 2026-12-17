@@ -22,6 +22,8 @@ def test_tc_f_04_sigterm(project, root, monkeypatch):
     run_id = partial["run_id"]
     journal = Journal(project, run_id)
     assert partial["reason"] == "interrupted" and journal.load().phase == "qa"
+    assert replay(run_id, True, root)["final"] == "error"
+    assert next((project / "OUTPUT").glob("*/partial-*/app/sample.txt")).is_file()
     first = journal.events()
     final = Session(project, root).start(run_id)
     assert final["status"] == "complete"

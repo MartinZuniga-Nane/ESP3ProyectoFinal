@@ -1,6 +1,7 @@
 import shutil
 
 import pytest
+import yaml
 
 from FACTORY.harness import Harness
 from FACTORY.harness.intake import admit
@@ -16,6 +17,13 @@ def root(tmp_path):
             shutil.copytree(ROOT / name, base / name, ignore=shutil.ignore_patterns("__pycache__"))
     for path in ROOT.glob("*.json"):
         shutil.copy(path, base)
+    # El banco local nunca puede consumir sesiones reales aunque cambie el perfil de producción.
+    graph = base / "FACTORY/orchestrator/graph.yaml"
+    config = yaml.safe_load(graph.read_text())
+    for node in config["phases"].values():
+        if node["type"] == "model":
+            node["profile"] = "fixture"
+    graph.write_text(yaml.safe_dump(config))
     return base
 
 
