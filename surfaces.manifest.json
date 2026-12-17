@@ -1,0 +1,21 @@
+{
+  "harness": "FACTORY.harness.run",
+  "check": "uv run pytest -k tc_f_02",
+  "surfaces": {
+    "Claude Code": {
+      "instructions": "CLAUDE.md",
+      "provider": "claude_cli",
+      "url": "https://code.claude.com/docs/en/cli-reference",
+      "verified": "2026-12-17",
+      "limits": "Modo -p con JSON y herramientas integradas desactivadas. Truncamiento de descripciones de skills: verificar en documentación vigente."
+    },
+    "Codex": {
+      "instructions": "AGENTS.md",
+      "provider": "codex_cli",
+      "url": "https://developers.openai.com/codex/guides/agents-md/",
+      "cli_url": "https://developers.openai.com/codex/noninteractive/",
+      "verified": "2026-12-17",
+      "limits": "32 KiB acumulados por defecto para instrucciones. Herencia del sandbox en subagentes: verificar en documentación vigente."
+    }
+  }
+}
