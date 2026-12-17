@@ -32,6 +32,10 @@ def advance(state: RunState, graph: dict) -> None:
     node = graph["phases"][state.phase]
     result = state.pending["output"]
     state.pending = {}
+    if result["ok"] and result.get("more"):
+        # Bucle acotado de implement: una iteración por tarea; la cota es el número de tareas.
+        state.task_cursor += 1
+        return
     if result["ok"]:
         state.closed.append(state.phase)
         if node["next"] == "complete":

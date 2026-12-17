@@ -1,6 +1,17 @@
+import type React from "react";
 import type { BenchView, BudgetView, GateCP, PhaseView, RunView } from "../data/types";
 import { PHASE_LABEL, STATUS_LABEL, duration, kTokens, pct, usd } from "../lib/format";
 import "./overview.css";
+
+const GAME = <span className="grad">Cuatro en Línea</span>;
+// The headline states only what the evidence supports for the current status.
+const HEADLINE: Record<RunView["status"], React.ReactNode> = {
+  complete: <>La fábrica construyó {GAME} y lo demostró con evidencia.</>,
+  running: <>La fábrica está construyendo {GAME}, fase por fase.</>,
+  needs_user_input: <>La fábrica se detuvo: {GAME} necesita una respuesta humana.</>,
+  not_answerable: <>La fábrica se abstuvo: falta evidencia para {GAME}.</>,
+  error: <>Entrega parcial de {GAME}: incompleta y reanudable.</>,
+};
 
 export function Hero({ run }: { run: RunView }) {
   const ms = run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : 0;
@@ -10,9 +21,7 @@ export function Hero({ run }: { run: RunView }) {
     <div className="hero panel">
       <div className="hero-main">
         <div className="eyebrow">Corrida {run.increment} · {run.workOrderId}</div>
-        <h1>
-          La fábrica construyó <span className="grad">Cuatro en Línea</span> y lo demostró con evidencia.
-        </h1>
+        <h1>{HEADLINE[run.status]}</h1>
         <p className="hero-sub">
           Orden de trabajo → 10 fases con compuerta en código → producto en <code>OUTPUT/{run.increment}/</code>, verificado
           contra el oráculo por hash. Cada afirmación remite a un evento de traza.

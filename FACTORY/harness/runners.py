@@ -25,9 +25,6 @@ from .taint import SECRET
 SANDBOX = ROOT / ".factory-tmp" / "sandbox"
 TOOLCHAIN = ROOT / ".factory-tmp" / "toolchain"
 SAFE_ENV = {"PATH", "HOME", "LANG", "TMPDIR"}
-FORBIDDEN_SERVER = re.compile(r"\b(child_process|execSync|spawnSync|execFile|eval\s*\(|new Function\s*\()")
-HTML_SINKS = re.compile(r"\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(")
-EXTERNAL_URL = re.compile(r"""(?:src|href|url\(|import\s+[^'"]*from)\s*=?\s*['"(]?\s*https?://""", re.I)
 TEST_IDS = ("board", "status", "player-R", "player-A", "room-code", "spectators")
 
 
@@ -113,20 +110,17 @@ def server(box: Path, hooks: bool = True):
 
 
 def static_checks(box: Path) -> list[str]:
-    """Reglas que no dependen del gusto: sin sumideros HTML, sin recursos externos, sin exec."""
-    issues = []
+    """Ejecuta los scripts deterministas de las skills sobre los archivos del sandbox."""
+    from FACTORY.skills.game_ui.check import check as ui_check
+    from FACTORY.skills.product_contract.check import check as contract_check
+
+    files = {}
     for path in box.rglob("*"):
-        if "node_modules" in path.parts or not path.is_file() or path.suffix not in {".ts", ".js", ".mjs", ".html", ".css"}:
+        if "node_modules" in path.parts or not path.is_file():
             continue
-        rel, text = path.relative_to(box).as_posix(), path.read_text(errors="replace")
-        if rel.startswith(("client/", "public/")):
-            if HTML_SINKS.search(text):
-                issues.append(f"{rel}: sumidero HTML prohibido (E1-RF-12)")
-            if EXTERNAL_URL.search(text):
-                issues.append(f"{rel}: recurso de red externo (E1-RNF-03)")
-        if rel.startswith("server/") and FORBIDDEN_SERVER.search(text):
-            issues.append(f"{rel}: ejecución de comandos o eval en el servidor (E1-TC-16)")
-    return issues
+        if path.suffix in {".ts", ".js", ".mjs", ".html", ".css", ".json"}:
+            files[path.relative_to(box).as_posix()] = path.read_text(errors="replace")
+    return contract_check(files) + ui_check(files)
 
 
 def run_tests(project: Path, run_id: str, seq: int, args: dict) -> dict:

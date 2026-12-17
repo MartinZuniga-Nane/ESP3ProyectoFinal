@@ -29,3 +29,4 @@ class RunState:
     pending: dict = field(default_factory=dict)
     fingerprint: str = ""
     simulation: bool = False
+    task_cursor: int = 0  # tarea T-nn en curso dentro de implement; solo el motor lo mueve

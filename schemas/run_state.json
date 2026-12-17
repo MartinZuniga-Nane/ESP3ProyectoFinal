@@ -122,6 +122,10 @@
     },
     "simulation": {
       "type": "boolean"
+    },
+    "task_cursor": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [

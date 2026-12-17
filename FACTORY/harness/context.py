@@ -25,6 +25,13 @@ def build(project: Path, state: RunState, spec: dict, limits: dict, quarantine: 
         add(name, safe(project, name).read_text() if include else "", include)
     for name, value in state.outputs.items():
         add(name, value, name in selected and not (state.phase == "qa" and name == "implement"))
+    if state.phase == "implement":
+        tasks = state.outputs.get("tasks", {}).get("tasks", [])
+        fixing = state.revisits.get("implement", 0) > 0
+        current = {"mode": "fix", "tasks": tasks} if fixing else (
+            {"mode": "task", "index": state.task_cursor, "total": len(tasks), "task": tasks[state.task_cursor]}
+            if state.task_cursor < len(tasks) else {"mode": "task", "task": None})
+        add("current_task", current, True)
     for name in sorted(state.artifacts):
         if name.startswith("WORK/"):
             include = "work" in selected

@@ -5,8 +5,14 @@ import yaml
 
 from FACTORY.harness import Harness
 from FACTORY.harness.intake import admit
-from FACTORY.harness.storage import ROOT
+from FACTORY.harness.storage import ROOT, read
 from FACTORY.state.run_state import RunState
+
+
+def before_implement(root):
+    """Reserva acumulada hasta tasks: el presupuesto alcanza justo para llegar a implement."""
+    reserve = read(root / "budgets.manifest.json")["reserve_usd"]
+    return round(sum(reserve[p] for p in ("specify", "clarify", "plan", "tasks")), 6)
 
 
 @pytest.fixture

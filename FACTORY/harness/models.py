@@ -12,6 +12,18 @@ def estimate(text: str) -> int:
     return (len(text.encode()) + 2) // 3
 
 
+def parse_object(text: str) -> dict:
+    """Acepta un objeto JSON, aunque el modelo lo envuelva en un bloque de código; nada más."""
+    body = text.strip()
+    if body.startswith("```"):
+        body = body.split("\n", 1)[1] if "\n" in body else ""
+        body = body.rsplit("```", 1)[0]
+    data = json.loads(body)
+    if not isinstance(data, dict):
+        raise ValueError("La respuesta del modelo no es un objeto JSON")
+    return data
+
+
 def decode(provider: str, raw: str) -> tuple[str, dict, float | None, float | None]:
     if provider == "claude_cli":
         row = json.loads(raw)
@@ -60,7 +72,7 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
         if profile.get("model"):
             index = 1 if provider == "claude_cli" else 2
             cmd[index:index] = ["--model", profile["model"]]
-        env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "CODEX_HOME"}}
+        env = {k: v for k, v in os.environ.items() if k in {"HOME", "PATH", "LANG", "TMPDIR", "USER", "CODEX_HOME"}}  # USER: llavero del sistema
         with TemporaryDirectory() as cwd:
             try:
                 raw = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, text=True, timeout=timeout,
@@ -77,4 +89,4 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
     if (not all(type(v) is int and v >= 0 for v in tokens.values()) or tokens["cached"] > tokens["input"]
             or not 0 <= metrics["cost_usd"] < float("inf") or (latency is not None and latency < 0)):
         raise ValueError("Métricas inválidas")
-    return json.loads(text), metrics
+    return parse_object(text), metrics
