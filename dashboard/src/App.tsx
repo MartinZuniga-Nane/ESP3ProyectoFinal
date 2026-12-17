@@ -10,7 +10,7 @@ const NAV = [
   { id: "pipeline", label: "Ruta SDD" },
   { id: "capas", label: "Siete capas" },
   { id: "banco", label: "Banco de pruebas" },
-  { id: "replay", label: "Replay del producto" },
+  { id: "replay", label: "Reconstrucción" },
   { id: "matriz", label: "Trazabilidad" },
   { id: "seguridad", label: "Seguridad" },
   { id: "traza", label: "Traza JSONL" },
@@ -102,7 +102,7 @@ export default function App() {
               </section>
 
               <section id="replay" className="section">
-                <div className="section-head"><h2>Replay del producto</h2><p>El estado se reconstruye jugada a jugada y su hash se compara con el oráculo.</p></div>
+                <div className="section-head"><h2>Reconstrucción del oráculo</h2><p>El motor de referencia de la fábrica rehace la partida jugada a jugada y su hash se compara con el oráculo docente.</p></div>
                 <Replay caseId={run.showcase.caseId} snapshots={run.showcase.snapshots} />
               </section>
 
