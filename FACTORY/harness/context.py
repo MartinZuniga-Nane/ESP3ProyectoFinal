@@ -4,7 +4,7 @@ from pathlib import Path
 from FACTORY.state.run_state import RunState
 from .models import estimate
 from .storage import canonical, digest, safe
-from .taint import clean, sanitize
+from .taint import sanitize
 
 
 def build(project: Path, state: RunState, spec: dict, limits: dict, quarantine: list) -> tuple[dict, str]:

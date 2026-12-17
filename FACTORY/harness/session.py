@@ -60,6 +60,10 @@ class Session(Harness):
             for name in state.artifacts:
                 if name.startswith("WORK/"):
                     files["app/" + name[5:]] = safe(self.project, name).read_text()
+        else:
+            for name, sha in state.artifacts.items():
+                if name.startswith("WORK/") and digest(safe(self.project, name).read_bytes()) == sha:
+                    files[f"partial-{state.seq}/app/" + name[5:]] = safe(self.project, name).read_text()
         manifest = dict(run_id=state.run_id, version=state.version, complete=done and not state.simulation,
                         promoted=False, simulation=state.simulation, files={})
         suffix = "" if done else f"-partial-{state.seq}"
@@ -90,6 +94,8 @@ class Session(Harness):
                 if state.project != self.project.name or state.fingerprint != fingerprint(self.root):
                     return failure("factory_changed", "Restaura la fábrica y el proyecto de origen.")
                 if state.status != "running" and not handoff(state)["resumable"]:
+                    if safe(self.project, f"OUTPUT/{state.version}/handoff.json").exists():
+                        return handoff(state)
                     return self.deliver(state)
                 order = admission["order"]
                 if (state.seal != admission["seal"] or {**state.order, "budget": order["budget"]} != order):
@@ -146,8 +152,8 @@ def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
             if phase != "feedback":
                 matches = [e for e in events if e["phase"] == phase and e["output"]["ok"]]
                 checks[f"output_{phase}"] = bool(matches) and matches[-1]["output"]["output_hash"] == digest(output)
+        folder = safe(project, f"OUTPUT/{state.version}")
         if state.status == "complete":
-            folder = safe(project, f"OUTPUT/{state.version}")
             manifest = read(safe(folder, "increment_manifest.json"))
             schema("increment_manifest").validate(manifest)
             expected = {"app/" + name[5:]: sha for name, sha in state.artifacts.items() if name.startswith("WORK/")}
@@ -158,6 +164,13 @@ def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
                                 and manifest["files"] == expected and manifest["simulation"] == state.simulation
                                 and manifest["complete"] == (not state.simulation) and not manifest["promoted"]
                                 and all(digest(safe(folder, k).read_bytes()) == v for k, v in expected.items()))
+        else:
+            suffix = f"-partial-{state.seq}.json"
+            manifest = read(safe(folder, "increment_manifest" + suffix))
+            schema("increment_manifest").validate(manifest)
+            checks["partial"] = (manifest["run_id"] == run_id and not manifest["complete"]
+                                 and not manifest["promoted"] and read(safe(folder, "handoff" + suffix)) == handoff(state)
+                                 and all(digest(safe(folder, k).read_bytes()) == v for k, v in manifest["files"].items()))
     if not all(checks.values()):
         return failure("replay_mismatch", "Restaura los archivos de la corrida.", checks=checks)
     return {"status": "pass", "events": len(events), "run_id": run_id, "strict": strict, "final": state.status}

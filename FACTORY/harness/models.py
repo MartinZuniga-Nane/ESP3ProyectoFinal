@@ -53,7 +53,8 @@ def generate(profile: dict, root: Path, phase: str, attempt: int, prompt: str,
                    "--no-session-persistence", "--strict-mcp-config", "--max-budget-usd", str(reserve)]
         elif provider == "codex_cli":
             cmd = ["codex", "exec", "--json", "--ephemeral", "--ignore-user-config", "--sandbox",
-                   "read-only", "--skip-git-repo-check", "--disable", "shell_tool", "-"]
+                   "read-only", "--skip-git-repo-check", "--disable", "shell_tool", "--disable",
+                   "multi_agent", "-c", 'web_search="disabled"', "-"]
         else:
             raise ValueError("Proveedor no registrado")
         if profile.get("model"):

@@ -126,10 +126,16 @@ class Harness:
             if data.get("abstain"):
                 return failure("not_answerable", "Aporta la evidencia faltante.", evidence=data["abstain"])
             calls = data.pop("calls", [])
+            if any(field in data for field in ("simulation", "promoted", "complete")):
+                return failure("reserved_field", "Retira los campos exclusivos del arnés.")
             if not isinstance(calls, list) or any(not isinstance(c, dict) or not isinstance(c.get("name"), str)
                                                    or not c["name"].strip() or not isinstance(c.get("args"), dict)
                                                    for c in calls):
                 return failure("invalid_calls", "Envía una lista de llamadas con name y args.")
+            for call in calls:
+                decision = self.policy.authorize(call["name"], role["id"], role["allowed_tools"], state.phase)
+                if not decision["ok"]:
+                    return self.call(state, role, call, budget, event, quarantine)
             check = budget.check(calls=len(calls))
             if not check["ok"]:
                 return check
