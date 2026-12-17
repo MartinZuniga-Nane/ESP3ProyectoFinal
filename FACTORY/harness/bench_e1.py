@@ -184,7 +184,8 @@ async def tc06(ctx):
     try:
         rows, _ = dims(ctx["oracle"])
         last = await play(ana, beto, code, [0] * rows)
-        mover = ana if ana.session["role"] == "R" else beto
+        color = "R" if rows % 2 == 0 else "A"  # con filas impares (8×7) el turno siguiente es de Amarillo
+        mover = ana if ana.session["role"] == color else beto
         await mover.send({"type": "move", "room": code, "col": 0})
         e = await mover.error()
         check(e.get("code") == "column_full", f"código {e.get('code')} ≠ column_full", errs)
@@ -386,6 +387,7 @@ async def tc15(ctx):
             codes.append((await beto.error()).get("code"))
         limited = [i + 1 for i, c in enumerate(codes) if c == "rate_limited"]
         check(limited and limited[0] == 11 and all(c != "rate_limited" for c in codes[:10]), f"primer rate_limited en el mensaje {limited[0] if limited else 'ninguno'} (esperado 11)", errs)
+        check(codes[10:] == ["rate_limited"] * 40, "los mensajes 11 a 50 deben quedar limitados", errs)
         await asyncio.sleep(1.1)
         await beto.send({"type": "move", "room": code, "col": 0})
         e = await beto.error()
