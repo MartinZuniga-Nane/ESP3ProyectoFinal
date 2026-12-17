@@ -102,7 +102,7 @@ export default function App() {
               </section>
 
               <section id="replay" className="section">
-                <div className="section-head"><h2>Reconstrucción del oráculo</h2><p>El motor de referencia de la fábrica rehace la partida jugada a jugada y su hash se compara con el oráculo docente.</p></div>
+                <div className="section-head"><h2>Reconstrucción del oráculo</h2><p>El motor de referencia de la fábrica rehace la partida jugada a jugada sobre el oráculo vigente del proyecto (INPUT actual, no el de cada corrida) y su hash se compara con el oráculo docente.</p></div>
                 <Replay caseId={run.showcase.caseId} snapshots={run.showcase.snapshots} />
               </section>
 
