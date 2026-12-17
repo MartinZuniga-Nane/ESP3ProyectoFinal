@@ -129,6 +129,12 @@ def log_final_hash(log: Path, code: str) -> str | None:
     return final
 
 
+def dims(oracle: dict) -> tuple[int, int]:
+    """Filas y columnas del tablero según el oráculo (7×6 original, 8×7 en la perturbación)."""
+    board = oracle["estado_inicial"]["estado"]["board"]
+    return len(board), len(board[0])
+
+
 async def case_sequence(ctx: dict, tc: str) -> list[str]:
     exp, errs = ctx["oracle"][tc], []
     ana, beto, code = await room(ctx["url"])
@@ -168,12 +174,13 @@ async def tc06(ctx):
     exp, errs = ctx["oracle"]["E1-TC-06"], []
     ana, beto, code = await room(ctx["url"])
     try:
-        last = await play(ana, beto, code, [0] * 6)
+        rows, _ = dims(ctx["oracle"])
+        last = await play(ana, beto, code, [0] * rows)
         mover = ana if ana.session["role"] == "R" else beto
         await mover.send({"type": "move", "room": code, "col": 0})
         e = await mover.error()
         check(e.get("code") == "column_full", f"código {e.get('code')} ≠ column_full", errs)
-        check(state_hash(last) == exp["sha256"] and last["seq"] == 6, "estado tras columna llena distinto del oráculo", errs)
+        check(state_hash(last) == exp["sha256"] and last["seq"] == rows, "estado tras columna llena distinto del oráculo", errs)
     finally:
         await ana.close(); await beto.close()
     return errs
@@ -185,7 +192,7 @@ async def tc07(ctx):
     try:
         init = [m for m in ana.inbox if m.get("type") == "state"][-1]
         got = []
-        for col in (7, -1, "x"):
+        for col in (dims(ctx["oracle"])[1], -1, "x"):
             await ana.send({"type": "move", "room": code, "col": col})
             got.append((await ana.error()).get("code"))
         want = [r["code"] for r in exp["respuestas"]]

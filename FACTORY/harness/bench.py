@@ -58,3 +58,39 @@ def bench(k: int) -> dict:
     schema("factory_baseline").validate(metrics)
     write(ROOT / "factory_baseline.json", metrics)
     return {"status": "pass" if hits == total else "fail", **metrics}
+
+
+def bench_product(project: Path, k: int) -> dict:
+    """Banco E1 de caja negra k veces sobre el incremento publicado (no sobre WORK)."""
+    import shutil
+
+    from . import runners
+    from .bench_e1 import run_bench
+
+    versions = sorted((p for p in (project / "OUTPUT").glob("v[1-9]*") if (p / "handoff.json").exists()
+                       and read(p / "handoff.json")["status"] == "complete"), key=lambda p: p.name)
+    if not versions:
+        return failure("no_increment", "Completa una corrida real antes del banco de producto.")
+    folder = versions[-1]
+    chain = runners.toolchain_dir(project) / "node_modules"
+    if not chain.exists():
+        return failure("toolchain_missing", "Ejecuta `uv run factory provision <proyecto>`.")
+    oracle = read(project / "INPUT/raw/e1_esperado.json")
+    cases, metrics, start = {}, [], monotonic()
+    for i in range(k):
+        box = runners.SANDBOX / f"bench-{folder.name}" / str(i)
+        if box.exists():
+            shutil.rmtree(box)
+        shutil.copytree(folder / "app", box)
+        (box / "node_modules").symlink_to(chain, target_is_directory=True)
+        with runners.server(box) as (port, log):
+            result = run_bench(port, oracle, log)
+        for case in result["cases"]:
+            cases.setdefault(case["id"], []).append(case["passed"])
+        metrics.append(result["metrics"])
+    hits, total = sum(map(sum, cases.values())), sum(map(len, cases.values()))
+    out = {"suite": "product", "increment": folder.name, "k": k, "cases": cases, "pass@1": hits / total,
+           "pass^k": sum(map(all, cases.values())) / len(cases), "wilson_95": wilson(hits, total),
+           "latency_ms": round((monotonic() - start) * 1000, 2), "runs": metrics}
+    write(project / "EVIDENCE" / f"product_baseline-{folder.name}.json", out)
+    return {"status": "pass" if hits == total else "fail", **{k_: v for k_, v in out.items() if k_ != "runs"}}

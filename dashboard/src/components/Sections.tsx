@@ -167,9 +167,10 @@ export function Replay({ caseId, snapshots }: { caseId: string; snapshots: Board
   const win = new Set(s.winCells.map(([r, c]) => `${r},${c}`));
   const match = s.oracleHash ? s.hash === s.oracleHash : null;
   const start = () => { if (i >= snapshots.length - 1) setI(0); setPlaying(true); };
+  const cols = s.board[0]?.length ?? 7; // 7×6 original, 8×7 after the perturbation
 
   return (
-    <div className="panel replay">
+    <div className="panel replay" style={{ "--cols": cols } as React.CSSProperties}>
       <div className="rp-board-wrap">
         <div className="rp-board" role="grid" aria-label={`Tablero ${caseId}, jugada ${s.seq}`}>
           {s.board.map((row, r) =>
@@ -181,10 +182,10 @@ export function Replay({ caseId, snapshots }: { caseId: string; snapshots: Board
             }),
           )}
         </div>
-        <div className="rp-cols mono" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((c) => <span key={c}>{c}</span>)}</div>
+        <div className="rp-cols mono" aria-hidden="true">{Array.from({ length: cols }, (_, c) => <span key={c}>{c}</span>)}</div>
       </div>
       <div className="rp-side">
-        <div className="eyebrow">Replay desde el registro JSONL · {caseId}</div>
+        <div className="eyebrow">Reconstruido con el motor de referencia · {caseId}</div>
         <div className="rp-state">
           <div><span className="muted">seq</span><b className="tnum">{s.seq}</b></div>
           <div><span className="muted">status</span><b>{s.status}</b></div>

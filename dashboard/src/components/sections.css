@@ -71,7 +71,7 @@
 .replay { padding: 22px; display: grid; grid-template-columns: auto minmax(260px, 1fr); gap: 28px; align-items: center; }
 @media (max-width: 900px) { .replay { grid-template-columns: 1fr; justify-items: center; } }
 .rp-board-wrap { display: flex; flex-direction: column; gap: 8px; }
-.rp-board { --cell: clamp(34px, 4.6vw, 54px); display: grid; grid-template-columns: repeat(7, var(--cell)); gap: 8px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, #1b3a8c, #10245c); box-shadow: 0 30px 60px -30px rgba(27, 58, 140, 0.9), inset 0 2px 0 rgba(255, 255, 255, 0.12); }
+.rp-board { --cell: clamp(34px, 4.6vw, 54px); display: grid; grid-template-columns: repeat(var(--cols, 7), var(--cell)); gap: 8px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, #1b3a8c, #10245c); box-shadow: 0 30px 60px -30px rgba(27, 58, 140, 0.9), inset 0 2px 0 rgba(255, 255, 255, 0.12); }
 .rp-cell { width: var(--cell); height: var(--cell); border-radius: 50%; background: #0a1230; box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.6); position: relative; }
 .rp-cell.r { background: radial-gradient(circle at 35% 30%, #ff8aa0, var(--red) 55%, #c5223f); box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(0, 0, 0, 0.15); }
 .rp-cell.a { background: radial-gradient(circle at 35% 30%, #fff0b8, var(--amber) 55%, #d49a12); box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(0, 0, 0, 0.15); }
@@ -80,7 +80,7 @@
 .rp-cell.drop { animation: drop 0.45s cubic-bezier(.35, 1.6, .5, 1); }
 @keyframes drop { from { transform: translateY(calc(-1 * (var(--row) + 1) * (var(--cell) + 8px))); } to { transform: translateY(0); } }
 @keyframes pulse { 50% { filter: brightness(1.25); } }
-.rp-cols { display: grid; grid-template-columns: repeat(7, var(--cell, 48px)); gap: 8px; padding: 0 14px; justify-items: center; font-size: 11px; color: var(--text-3); }
+.rp-cols { display: grid; grid-template-columns: repeat(var(--cols, 7), var(--cell, 48px)); gap: 8px; padding: 0 14px; justify-items: center; font-size: 11px; color: var(--text-3); }
 .rp-board-wrap { --cell: clamp(34px, 4.6vw, 54px); }
 .rp-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .rp-state { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

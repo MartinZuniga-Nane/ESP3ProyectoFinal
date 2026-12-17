@@ -123,3 +123,14 @@ def test_implement_loops_once_per_task_and_replays(project, root):
     assert phases.count("implement") == 3
     assert phases == list(PHASES[:6]) + ["implement"] * 3 + list(PHASES[7:])
     assert replay(result["run_id"], True, root)["status"] == "pass"
+
+
+def test_retro_writes_only_valid_proposals(project, root):
+    from FACTORY.harness.retro import proposals, retro
+    result = Session(project, root).start()
+    found = proposals(project, result["run_id"])
+    assert all({"id", "metric", "before", "expected", "evaluation", "rollback"} == set(p) for p in found)
+    out = retro(project, result["run_id"])
+    assert sorted(out["written"]) == sorted(p["id"] for p in found)
+    assert all((project / f"MEMORY/proposals/{i}.json").exists() for i in out["written"])
+    assert retro(project, result["run_id"])["skipped"] == [[i, "write_once"] for i in out["written"]]
