@@ -1,0 +1,16 @@
+{
+  "_status": "provisional",
+  "_note": "Presupuesto local provisional mientras el docente no publique budget.json. Reemplazar este archivo por el oficial; la admisión lo fusiona sobre work_order.budget.run.",
+  "work_order_id": "WO-PA-E1-01",
+  "run": {
+    "cost_usd": 5.0
+  },
+  "per_phase_cost_usd": {
+    "specify": 0.5,
+    "clarify": 0.25,
+    "plan": 0.5,
+    "tasks": 0.25,
+    "implement": 2.5,
+    "qa": 1.0
+  }
+}
