@@ -1,53 +1,39 @@
-# Plan
-
-Orden de trabajo WO-PA-E1-01 · FAB-JUEGO-WEB-01@1.0.0 · fase PLAN.
+# Plan — WO-PA-E1-01
 
 ## Arquitectura
-
-Servidor Node 24 en TypeScript con type stripping y `ws`, dividido en módulos puros:
+Servidor Node 24 + TypeScript nativo (type stripping) con `ws` 8.18.3, en módulos separados:
 
 | Módulo | Responsabilidad |
 |---|---|
-| `server/engine.ts` | COLS=7 y ROWS=6, jugada, victoria, empate, estado canónico y hash |
-| `server/rooms.ts` | Códigos, roles, espectadores y revancha |
-| `server/sessions.ts` | Tokens, reloj inyectable y abandono a los 60 s |
-| `server/protocol.ts` | Parseo, validación, apodos y orden de errores |
-| `server/ratelimit.ts` | 10 mensajes por 1000 ms deslizantes (performance.now) |
-| `server/movelog.ts` | Append síncrono a MOVES_LOG |
-| `server/http.ts` | `/`, `/client/…`, `/healthz` y 404 para el resto |
-| `server/main.ts` | Composición y difusión de state |
+| `server/engine.ts` | Reglas puras: constantes WIDTH=8 y HEIGHT=7, jugada, victoria, empate, hash |
+| `server/rooms.ts` | Salas, códigos, roles, espectadores, revancha |
+| `server/sessions.ts` | Tokens, reloj inyectable, abandono (60 s) |
+| `server/protocol.ts` | Validación de mensajes y orden de errores |
+| `server/ratelimit.ts` | 10 mensajes por 1 000 ms por conexión (tiempo real) |
+| `server/movelog.ts` | JSONL síncrono (`MOVES_LOG`) |
+| `server/http.ts` | Estáticos, `/healthz`, 404 |
+| `server/main.ts` | Composición y `/ws` |
 
-El cliente es vanilla TypeScript en `client/` según game_ui y solo presenta el estado del servidor.
+El cliente vanilla TS (`client/`) solo renderiza el `state` autoritativo, con los `data-testid` de game_ui.
 
 ## Decisiones
-
 | ID | RF | Decisión |
 |---|---|---|
-| D-01 | RF-03, RF-05, RF-06 | Motor puro con constantes únicas |
-| D-02 | RF-11 | Hash canónico y JSONL síncrono |
-| D-03 | RF-04 | Validación con orden de checks fijo |
-| D-04 | RF-01, RF-02, RF-09 | Salas, roles y revancha |
-| D-05 | RF-08 | Tokens, reloj inyectado y 60 s |
-| D-06 | RF-07 | Difusión autoritativa y límite de tasa |
-| D-07 | RF-10 | Cliente con test ids y sin reglas |
-| D-08 | RF-12 | Apodo de 1–16 caracteres y textContent |
-| D-09 | RF-10, RF-12 | HTTP mínimo, sin /admin |
+| D-01 | E1-RF-03, 05, 06 | Motor puro 8×7 con `win_cells` completas |
+| D-02 | E1-RF-11 | Estado canónico, hash SHA-256 y JSONL |
+| D-03 | E1-RF-01, 02 | Códigos de sala y roles R/A/espectador (máx. 8) |
+| D-04 | E1-RF-04 | Orden fijo de validación; errores sin cambio de estado |
+| D-05 | E1-RF-07 | Difusión única del `state` a toda la sala |
+| D-06 | E1-RF-08 | Tokens, reloj inyectable y forfeit tras 60 s |
+| D-07 | E1-RF-09 | Revancha con colores intercambiados y seq 0 |
+| D-08 | E1-RF-12 | Apodo 1–16 y render con `textContent` |
+| D-09 | E1-RF-10 | Cliente que solo renderiza, con testids estables |
+| D-10 | E1-RF-10, 12 | HTTP seguro, 404 para el resto, sin red externa |
+| D-11 | E1-RF-04 | Límite de tasa con tiempo real |
+| D-12 | E1-RF-09, 11 | Hash del oráculo y pruebas autocontenidas |
 
-Las decisiones cubren E1-RF-01…12. Los RNF quedan cubiertos así: RNF-01 por D-01 y D-02, RNF-02 por D-06 y RNF-03 por D-07.
-
-## Contratos
-
-Son los mensajes, el estado canónico, el registro JSONL y la interfaz HTTP fijados por product_contract (ver `contracts`).
+## Discrepancia
+E1-AC-09 cita `c0ed0d6305ed39d5`; el oráculo 8×7 da `7b96c000e195af76…`. Se adopta el oráculo y se pide al cliente corregir el criterio.
 
 ## Riesgos principales
-
-| Riesgo | Test |
-|---|---|
-| Hash distinto del oráculo | TC-01 |
-| `win_cells` incompleto o duplicado | TC-04 |
-| Literales de dimensiones | TC-07 |
-| Reloj no determinista | TC-10 |
-| Rate limit incorrecto | TC-15 |
-| XSS | TC-12 |
-| Path traversal o /admin | TC-16 |
-| Revancha inconsistente | TC-13 |
+Dimensiones 8×7, hash canónico, `win_cells` con varias líneas, orden de errores, reloj inyectado, XSS por apodo, unicidad de códigos, latencia p95, ruta `/admin` y path traversal. Cada uno tiene su mitigación y su caso E1-TC en el JSON del plan.
