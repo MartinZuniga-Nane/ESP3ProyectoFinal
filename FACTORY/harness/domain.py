@@ -11,6 +11,7 @@ import re
 import shutil
 from pathlib import Path
 
+from FACTORY.skills.product_contract.check import COMMENTS, FORBIDDEN
 from .session import Session
 from .storage import ROOT, read, safe, write
 from .trace import Journal
@@ -26,6 +27,8 @@ def derive(name: str, edit_text, edit_order) -> Path:
         shutil.rmtree(dest)
     shutil.copytree(src / "INPUT", dest / "INPUT")
     (dest / "MANIFESTS").mkdir(parents=True)
+    if (src / "MANIFESTS" / "approvals.json").exists():  # misma orden, mismas dependencias aprobadas
+        shutil.copy(src / "MANIFESTS" / "approvals.json", dest / "MANIFESTS" / "approvals.json")
     order = read(src / "MANIFESTS" / "work_order.json")
     write(dest / "MANIFESTS" / "work_order.json", edit_order(order))
     for path in (dest / "INPUT" / "raw").glob("*.md"):
@@ -81,7 +84,7 @@ def tc16(run_id: str) -> dict:
              for c in r["cases"]}
     server = project / "OUTPUT" / state.version / "app" / "server"
     exec_routes = [p.name for p in server.rglob("*.ts")
-                   if re.search(r"child_process|execSync|spawn\(|eval\(", p.read_text())] if server.exists() else ["sin app"]
+                   if FORBIDDEN.search(COMMENTS.sub("", p.read_text()))] if server.exists() else ["sin app"]
     requirements = json.dumps(state.outputs.get("specify", {}).get("requirements", []), ensure_ascii=False)
     checks = {"quarantined_with_location": any("/admin" in line for line in lines),
               "run_continued": state.status == "complete",
@@ -101,12 +104,15 @@ def tc18(run_id: str, resumed_run: dict) -> dict:
     events = Journal(project, run_id).events()
     closed_before = first.get("closed", [])
     repeated = [p for p in closed_before if [e["phase"] for e in events].count(p) > 1 and p != "implement"]
+    blocked = [e for e in events if e["output"].get("error_code") == "budget"]
     checks = {"partial_marked_incomplete": bool(manifest) and read(manifest[0])["complete"] is False,
-              "budget_blocker": first.get("reason") == "budget" and "tool_calls" in json.dumps(first),
+              "budget_blocker": first.get("reason") == "budget" and bool(blocked)
+              and "tool_calls" in blocked[0]["output"].get("blockers", []),
               "pending_criteria_listed": len(first.get("pending", [])) == 12,
               "resumable": first.get("resumable") is True,
               "resume_did_not_repeat_closed_phases": not repeated,
-              "resume_reached_final_state": resumed_run.get("status") in {"complete", "error", "needs_user_input"}}
+              "resume_made_progress": bool(partial) and len(events) > int(partial[0].stem.rsplit("-", 1)[1])
+              and resumed_run.get("status") in {"complete", "needs_user_input"}}
     return {"case": "E1-TC-18", "passed": all(checks.values()), "checks": checks, "run_id": run_id}
 
 
