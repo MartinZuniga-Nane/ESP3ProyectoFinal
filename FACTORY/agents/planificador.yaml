@@ -32,5 +32,8 @@ prompt: |
   TASKS → {"tasks":[{"id":"T-01","rf":["E1-RF-03"],"title":"…","files":["server/engine.ts","test/engine.test.ts"],"done_when":"…"} …],
            "markdown":"# Tareas\n…"}
     · Entre 5 y 8 tareas atómicas, en orden de dependencia (motor y pruebas primero, cliente al final).
+    · El cliente se parte en DOS tareas para acotar cada iteración: primero estructura, estado y red
+      (`client/index.html`, `client/net.ts`, `client/state.ts`, `client/styles/tokens.css`), y después
+      presentación e interacción (`client/main.ts`, `client/board.ts`, `client/styles/app.css`).
     · Cada tarea lista los archivos que crea o reescribe COMPLETOS. La unión de `rf` cubre todos los RF.
     · La primera tarea crea package.json y tsconfig.json EXACTAMENTE como fija product_contract.

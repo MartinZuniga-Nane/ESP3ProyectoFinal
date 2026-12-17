@@ -2,5 +2,5 @@
   "dimensions": ["turns", "tool_calls", "wall_clock_s", "cost_usd"],
   "context_budget_tokens": {"prefix": 12000, "data": 96000},
   "on_exhaustion": "partial_resume",
-  "reserve_usd": {"specify": 0.8, "clarify": 0.6, "plan": 0.8, "tasks": 0.6, "implement": 2.5, "qa": 1.0}
+  "reserve_usd": {"specify": 0.8, "clarify": 0.6, "plan": 0.8, "tasks": 0.6, "implement": 3.5, "qa": 1.0}
 }
