@@ -8,7 +8,7 @@ from FACTORY.state.run_state import RunState
 from .harness import Harness
 from .intake import admit, inventory
 from .ledger import summarize
-from .storage import ROOT, digest, exclusive, failure, identifier, read, safe, schema, write
+from .storage import ROOT, canonical, digest, exclusive, failure, identifier, read, safe, schema, write
 from .trace import Journal
 
 
@@ -133,16 +133,31 @@ def replay(run_id: str, strict: bool, root: Path = ROOT) -> dict:
             if event["context_hash"] != "0" * 64:
                 pack = read(safe(project, f"CONTEXT/packs/{run_id}-{event['seq']}.json"))
                 schema("context_pack").validate(pack)
-                checks[f"pack_{event['seq']}"] = all(pack[k] == event[k] for k in ("prefix_hash", "context_hash"))
+                checks[f"pack_{event['seq']}"] = digest(pack) == event["input"]["pack_hash"]
+            cursor.artifacts = {"snapshot": event["input"]["work_hash"]}
             cursor.pending = event
             advance(cursor, graph)
-        checks["transitions"] = cursor.closed == state.closed and cursor.phase == state.phase
+        checks["transitions"] = (cursor.closed == state.closed and cursor.phase == state.phase
+                                  and (state.reason == "interrupted" or cursor.status == state.status))
+        checks["order"] = (events[-1]["input"]["order_hash"] == digest(state.order)
+                           and read(safe(project, "MANIFESTS/work_order.json")) | {"budget": state.order["budget"]} == state.order)
+        checks["artifacts"] = digest(state.artifacts) == events[-1]["input"]["work_hash"]
+        for phase, output in state.outputs.items():
+            if phase != "feedback":
+                matches = [e for e in events if e["phase"] == phase and e["output"]["ok"]]
+                checks[f"output_{phase}"] = bool(matches) and matches[-1]["output"]["output_hash"] == digest(output)
         if state.status == "complete":
             folder = safe(project, f"OUTPUT/{state.version}")
             manifest = read(safe(folder, "increment_manifest.json"))
             schema("increment_manifest").validate(manifest)
+            expected = {"app/" + name[5:]: sha for name, sha in state.artifacts.items() if name.startswith("WORK/")}
+            expected["traceability-matrix.md"] = digest(matrix(state).encode())
+            report = dict(simulation=state.simulation, **state.outputs["qa"])
+            expected["tests/report.json"] = digest((canonical(report) + "\n").encode())
             checks["output"] = (manifest["run_id"] == run_id and read(safe(folder, "handoff.json")) == handoff(state)
-                                and all(digest(safe(folder, k).read_bytes()) == v for k, v in manifest["files"].items()))
+                                and manifest["files"] == expected and manifest["simulation"] == state.simulation
+                                and manifest["complete"] == (not state.simulation) and not manifest["promoted"]
+                                and all(digest(safe(folder, k).read_bytes()) == v for k, v in expected.items()))
     if not all(checks.values()):
         return failure("replay_mismatch", "Restaura los archivos de la corrida.", checks=checks)
     return {"status": "pass", "events": len(events), "run_id": run_id, "strict": strict, "final": state.status}
