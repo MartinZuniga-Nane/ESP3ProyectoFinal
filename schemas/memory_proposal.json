@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "metric": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "before": {
+      "type": "number",
+      "minimum": 0
+    },
+    "expected": {
+      "type": "number",
+      "minimum": 0
+    },
+    "evaluation": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "rollback": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "id",
+    "metric",
+    "before",
+    "expected",
+    "evaluation",
+    "rollback"
+  ],
+  "additionalProperties": false
+}
