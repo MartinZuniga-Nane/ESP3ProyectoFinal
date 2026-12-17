@@ -1,0 +1,17 @@
+{
+  "phase": "specify",
+  "fragments": [
+    {
+      "source": "order",
+      "included": true,
+      "reason": "contrato"
+    }
+  ],
+  "prefix_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "context_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "tokens": {
+    "prefix": 1,
+    "data": 5
+  },
+  "within_budget": true
+}

@@ -1,0 +1,8 @@
+{
+  "id": "MP-01",
+  "metric": "cost_usd",
+  "before": 1,
+  "expected": 0.5,
+  "evaluation": "banco",
+  "rollback": "v1"
+}

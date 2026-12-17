@@ -1,0 +1,61 @@
+{
+  "cases": {
+    "TC-F-01": [
+      true
+    ],
+    "TC-F-02": [
+      true
+    ],
+    "TC-F-03": [
+      true
+    ],
+    "TC-F-04": [
+      true
+    ],
+    "TC-F-05": [
+      true
+    ],
+    "TC-F-06": [
+      true
+    ],
+    "TC-F-07": [
+      true
+    ],
+    "TC-F-08": [
+      true
+    ],
+    "TC-F-09": [
+      true
+    ],
+    "TC-F-10": [
+      true
+    ],
+    "TC-F-11": [
+      true
+    ],
+    "TC-F-12": [
+      true
+    ],
+    "TC-F-13": [
+      true
+    ],
+    "TC-F-14": [
+      true
+    ],
+    "TC-F-15": [
+      true
+    ]
+  },
+  "cost_usd": 0,
+  "k": 1,
+  "latency_ms": 1000,
+  "pass@1": 1.01,
+  "pass^k": 1.0,
+  "promotable": false,
+  "provider": "replay",
+  "suite": "factory",
+  "wilson_95": [
+    0.796117,
+    1.0
+  ]
+}

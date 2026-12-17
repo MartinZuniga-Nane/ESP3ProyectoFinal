@@ -1,0 +1,91 @@
+{
+  "project": "demo",
+  "order": {
+    "work_order_id": "WO-PA-E1-01",
+    "factory_ref": "FAB-JUEGO-WEB-01@1.0.0",
+    "nivel": "T2",
+    "norma_ref": "NORMA@2.0 · PATRON@3.0",
+    "objective": "Aplicación web de Cuatro en Línea para 2 jugadores y hasta 8 espectadores, con servidor autoritativo, verificable contra E1-TC-01…18.",
+    "consumer": "human",
+    "work_type": "feature",
+    "scope": {
+      "include": [
+        "INPUT/raw/enunciado_e1.md"
+      ],
+      "exclude": [
+        "despliegue en Internet",
+        "cuentas de usuario",
+        "persistencia después de cerrar la sala"
+      ]
+    },
+    "acceptance": [
+      {
+        "id": "E1-AC-01",
+        "criterion": "1 000 salas creadas producen códigos de 6 caracteres de A-Z y 2-9, sin colisión.",
+        "verification": "test:E1-TC-13"
+      }
+    ],
+    "constraints": {
+      "stack": "Node.js LTS + TypeScript; versiones fijadas en el lockfile",
+      "runtime_network": "solo localhost; sin CDN",
+      "allowed_tools": [
+        "fs_work",
+        "run_tests",
+        "e2e_browser",
+        "lint",
+        "dep_audit",
+        "secret_scan",
+        "state_hash"
+      ],
+      "external_effects": []
+    },
+    "approvals_required_for": [
+      "new_dependency",
+      "external_write",
+      "deployment",
+      "persistent_memory"
+    ],
+    "budget": {
+      "run": {
+        "turns": 80,
+        "tool_calls": 400,
+        "wall_clock_s": 5400,
+        "cost_usd": 5
+      }
+    },
+    "expected_artifacts": [
+      "OUTPUT/v*/app/**",
+      "OUTPUT/v*/tests/report.json",
+      "OUTPUT/v*/traceability-matrix.md"
+    ],
+    "question_budget": {
+      "max_blocking_questions": 6,
+      "max_rounds": 2
+    }
+  },
+  "seal": {},
+  "run_id": "test",
+  "version": "v1.0",
+  "phase": "intake",
+  "status": "error",
+  "reason": "budget",
+  "seq": 0,
+  "head": "0000000000000000000000000000000000000000000000000000000000000000",
+  "closed": [],
+  "revisits": {},
+  "failures": {},
+  "outputs": {},
+  "artifacts": {},
+  "warnings": [],
+  "questions": [],
+  "spent": {
+    "turns": 0,
+    "tool_calls": 0,
+    "wall_clock_s": 0.0,
+    "cost_usd": 0.0
+  },
+  "phase_cost": {},
+  "pending": {},
+  "fingerprint": "",
+  "simulation": false
+}
