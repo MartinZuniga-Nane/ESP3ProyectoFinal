@@ -52,15 +52,24 @@ def evaluate(project: Path, state: RunState, gate: str, data: dict, receipts: di
         if ok and not fixing and state.task_cursor + 1 < len(tasks):
             return {"ok": True, "gate": gate, "more": True, "task": tasks[state.task_cursor]["id"]}
     elif gate == "critical":
-        if data["findings"]:
-            return failure("defects", "Corrige los hallazgos y repite QA.", findings=data["findings"])
+        findings = [f for f in data["findings"] if isinstance(f, (str, dict))]
         if state.simulation:
+            if findings:
+                return failure("defects", "Corrige los hallazgos y repite QA.", findings=findings)
             ok = data.get("suite") == "pass"
         else:
-            tests = receipts.get("run_tests", [])
-            ok = bool(tests) and all(t.get("passed") is True for t in tests)
-            data["suite"] = "pass" if ok else "fail"
-            data["evidence"] = tests
+            tests, e2e = receipts.get("run_tests", []), receipts.get("e2e_browser", [])
+            if not tests:
+                return failure("gate_failed", "El verificador debe ejecutar run_tests.")
+            for t in tests:
+                findings += [] if t.get("passed") is True else (t.get("failures") or ["run_tests sin detalle"])
+            for e in e2e:
+                findings += [] if e.get("passed") is True else (e.get("problems") or ["e2e sin detalle"])
+            data["suite"] = "fail" if findings else "pass"
+            data["evidence"] = {"run_tests": tests, "e2e_browser": e2e}
+            if findings:
+                return failure("defects", "Corrige los hallazgos y repite QA.", findings=findings[:40])
+            ok = True
     elif gate == "security":
         work = [safe(project, name) for name in state.artifacts if name.startswith("WORK/")]
         ok = bool(work) and all(not SECRET.search(p.read_text()) for p in work)
@@ -70,5 +79,7 @@ def evaluate(project: Path, state: RunState, gate: str, data: dict, receipts: di
         return failure("gate_failed", f"Revisa la evidencia de la compuerta {gate}.")
     if state.phase in DOCUMENTS:
         name = DOCUMENTS[state.phase]
-        artifact(project, state, f"SPEC/{name}.md", f"# {name}\n\n" + canonical(data) + "\n")
+        body = data["markdown"] if isinstance(data.get("markdown"), str) and data["markdown"].strip() else (
+            f"# {name}\n\n" + canonical(data) + "\n")
+        artifact(project, state, f"SPEC/{name}.md", body)
     return {"ok": True, "gate": gate}
