@@ -1,0 +1,65 @@
+"""Compuertas SDD deterministas. Las grabaciones no acreditan pruebas del producto."""
+import re
+from pathlib import Path
+
+from FACTORY.state.run_state import RunState
+from .storage import canonical, digest, failure, safe, write
+from .taint import SECRET
+
+DOCUMENTS = {"specify": "spec", "clarify": "clarifications", "plan": "plan", "tasks": "tasks"}
+
+
+def artifact(project: Path, state: RunState, name: str, text: str) -> None:
+    path = safe(project, name)
+    write(path, text)
+    state.artifacts[name] = digest(path.read_bytes())
+
+
+def covered(rows: list, key: str, expected: set) -> bool:
+    return len(rows) == len(expected) and {row[key] for row in rows} == expected
+
+
+def evaluate(project: Path, state: RunState, gate: str, data: dict, tools: list[dict]) -> dict:
+    checks = {item["id"].replace("-AC-", "-RF-"): item for item in state.order["acceptance"]}
+    refs = set(checks)
+    ok = False
+    if gate == "admitted":
+        ok = bool(state.seal)
+    elif gate == "coverage":
+        rows = data["requirements"]
+        ok = (covered(rows, "rf", refs) and data["excluded"] == state.order["scope"]["exclude"]
+              and all(row["ac"] == checks[row["rf"]]["id"] and
+                      row["tc"] == checks[row["rf"]]["verification"].removeprefix("test:") for row in rows))
+    elif gate == "clarified":
+        if data["questions"]:
+            state.questions = data["questions"][:state.order["question_budget"]["max_blocking_questions"]]
+            return failure("needs_user_input", "Resuelve las preguntas bloqueantes.")
+        ok = bool(data["decisions"])
+    elif gate == "fresh":
+        ok = bool(state.seal)  # La comparación de los hashes ocurre antes de cada despacho.
+    elif gate in ("consistent", "mapped"):
+        rows = data["decisions" if gate == "consistent" else "tasks"]
+        kind = "D" if gate == "consistent" else "T"
+        ok = (all(re.fullmatch(fr"{kind}-\d+", row["id"]) and row["rf"] for row in rows)
+              and len({row["id"] for row in rows}) == len(rows)
+              and {rf for row in rows for rf in row["rf"]} == refs)
+        if gate == "consistent":
+            ok = ok and bool(data["contracts"] and data["risks"])
+    elif gate == "sandbox":
+        ok = any(t["ok"] and t["name"] == "fs_work" for t in tools)
+    elif gate == "critical":
+        if data["findings"]:
+            return failure("defects", "Corrige los hallazgos y repite QA.", findings=data["findings"])
+        ok = data.get("suite") == "pass" and (
+            state.simulation or any(t["ok"] and t["name"] == "run_tests" for t in tools))
+    elif gate == "security":
+        work = [safe(project, name) for name in state.artifacts if name.startswith("WORK/")]
+        ok = bool(work) and all(not SECRET.search(p.read_text()) for p in work)
+    elif gate == "closed":
+        ok = len(state.closed) == 9 and "validate" in state.closed
+    if not ok:
+        return failure("gate_failed", f"Revisa la evidencia de la compuerta {gate}.")
+    if state.phase in DOCUMENTS:
+        name = DOCUMENTS[state.phase]
+        artifact(project, state, f"SPEC/{name}.md", f"# {name}\n\n" + canonical(data) + "\n")
+    return {"ok": True, "gate": gate}
