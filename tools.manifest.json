@@ -6,21 +6,291 @@
       "purpose": "Preparar un archivo de texto en WORK durante implement",
       "when_not_to_use": "Leer, publicar versiones o ejecutar comandos",
       "effect": "write_work",
-      "roles": ["implementador"],
+      "roles": [
+        "implementador"
+      ],
       "input_schema": {
         "type": "object",
-        "properties": {"path": {"type": "string"}, "text": {"type": "string"}},
-        "required": ["path", "text"], "additionalProperties": false
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "text"
+        ],
+        "additionalProperties": false
       },
       "output_schema": {
-        "type": "object", "properties": {"artifact": {"type": "string"}},
-        "required": ["artifact"], "additionalProperties": false
+        "type": "object",
+        "properties": {
+          "artifact": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact"
+        ],
+        "additionalProperties": false
       },
       "error_contract": "data_not_exception",
       "idempotency": "Misma ruta y contenido producen los mismos bytes",
-      "timeout_ms": 3000, "retries": 0, "cache_policy": "none",
-      "response_cap": {"max_bytes": 256, "on_overflow": "truncate_and_flag"},
-      "sandbox": "project:WORK/**", "logs_and_redaction": "Ruta y hash, sin contenido"
+      "timeout_ms": 3000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 256,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": "project:WORK/**",
+      "logs_and_redaction": "Ruta y hash, sin contenido"
+    },
+    {
+      "id": "run_tests",
+      "version": "1.0.0",
+      "purpose": "Construir WORK en un sandbox y ejecutar npm test, typecheck, chequeos estáticos y el banco E1-TC-01…16 de caja negra contra el oráculo",
+      "when_not_to_use": "Escribir archivos o corregir código; no reemplaza la revisión adversarial del verificador",
+      "effect": "run_sandbox",
+      "roles": [
+        "verificador"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^E1-TC-\\d{2}$"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          },
+          "cases": {
+            "type": "array"
+          },
+          "failures": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "passed",
+          "cases",
+          "failures"
+        ],
+        "additionalProperties": true
+      },
+      "error_contract": "data_not_exception",
+      "idempotency": "Mismo WORK y misma toolchain producen el mismo veredicto en los casos deterministas",
+      "timeout_ms": 300000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 24000,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": ".factory-tmp/sandbox/<run>/<seq> (copia desechable de WORK; red solo 127.0.0.1)",
+      "logs_and_redaction": "Veredictos y errores por caso; sin contenido de archivos"
+    },
+    {
+      "id": "e2e_browser",
+      "version": "1.0.0",
+      "purpose": "Jugar E1-TC-03 en dos navegadores reales y comprobar E1-RF-10 y E1-TC-12 con capturas",
+      "when_not_to_use": "Medir rendimiento o reglas del juego (eso lo hace run_tests)",
+      "effect": "run_sandbox",
+      "roles": [
+        "verificador"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "passed",
+          "problems"
+        ],
+        "additionalProperties": true
+      },
+      "error_contract": "data_not_exception",
+      "idempotency": "Misma interfaz produce los mismos elementos verificados",
+      "timeout_ms": 180000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 8000,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": "Chrome headless contra 127.0.0.1; capturas en EVIDENCE/<run>/",
+      "logs_and_redaction": "Elementos encontrados y nombres de captura"
+    },
+    {
+      "id": "state_hash",
+      "version": "1.0.0",
+      "purpose": "Calcular el SHA-256 del estado canónico de E1 igual que el oráculo",
+      "when_not_to_use": "Validar reglas del juego o comparar tableros parciales",
+      "effect": "read_only",
+      "roles": [
+        "verificador",
+        "implementador"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "object",
+            "properties": {
+              "board": {},
+              "seq": {},
+              "status": {},
+              "turn": {},
+              "winner": {},
+              "win_cells": {}
+            },
+            "required": [
+              "board",
+              "seq",
+              "status",
+              "turn",
+              "winner",
+              "win_cells"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "error_contract": "data_not_exception",
+      "idempotency": "Función pura",
+      "timeout_ms": 2000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 256,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": "sin efectos",
+      "logs_and_redaction": "Hash de salida"
+    },
+    {
+      "id": "secret_scan",
+      "version": "1.0.0",
+      "purpose": "Buscar secretos en WORK antes de promover",
+      "when_not_to_use": "Buscar vulnerabilidades lógicas",
+      "effect": "run_sandbox",
+      "roles": [
+        "verificador"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "clean": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "clean",
+          "files"
+        ],
+        "additionalProperties": true
+      },
+      "error_contract": "data_not_exception",
+      "idempotency": "Lectura pura de WORK",
+      "timeout_ms": 20000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 2000,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": "lectura de project:WORK/**",
+      "logs_and_redaction": "Rutas con hallazgos, nunca el secreto"
+    },
+    {
+      "id": "dep_audit",
+      "version": "1.0.0",
+      "purpose": "Comprobar que cada dependencia declarada está aprobada por una persona y fijada a su versión",
+      "when_not_to_use": "Instalar o actualizar dependencias (prohibido en una corrida)",
+      "effect": "run_sandbox",
+      "roles": [
+        "verificador"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "issues"
+        ],
+        "additionalProperties": true
+      },
+      "error_contract": "data_not_exception",
+      "idempotency": "Lectura pura de package.json y approvals.json",
+      "timeout_ms": 10000,
+      "retries": 0,
+      "cache_policy": "none",
+      "response_cap": {
+        "max_bytes": 4000,
+        "on_overflow": "truncate_and_flag"
+      },
+      "sandbox": "lectura de WORK/package.json y MANIFESTS/approvals.json",
+      "logs_and_redaction": "Nombres y versiones"
     }
   ]
 }

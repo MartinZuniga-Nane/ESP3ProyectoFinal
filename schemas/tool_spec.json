@@ -21,7 +21,8 @@
     "effect": {
       "enum": [
         "read_only",
-        "write_work"
+        "write_work",
+        "run_sandbox"
       ]
     },
     "roles": {

@@ -28,7 +28,8 @@ def timeout(*_: object) -> None:
     raise TimeoutError
 
 
-def invoke(spec: dict, args: dict, put: Callable, quarantine: list[dict], remaining: float) -> dict:
+def invoke(spec: dict, args: dict, put: Callable, quarantine: list[dict], remaining: float,
+           runner: Callable | None = None) -> dict:
     name = spec["id"]
     if not Draft202012Validator(spec["input_schema"]).is_valid(args):
         return failure("invalid_arguments", "Corrige los argumentos según input_schema.")
@@ -40,6 +41,12 @@ def invoke(spec: dict, args: dict, put: Callable, quarantine: list[dict], remain
             if not result["ok"]:
                 return result
             data = {"artifact": result["artifact"]}
+        elif spec["effect"] == "run_sandbox":
+            if runner is None:
+                return failure("runner_missing", "Solo el arnés ejecuta herramientas con proceso.", False)
+            data = runner(name, args)
+            if data.get("ok") is False and "error_code" in data:
+                return data
         else:
             data = HANDLERS[name](args)
         if not Draft202012Validator(spec["output_schema"]).is_valid(data):

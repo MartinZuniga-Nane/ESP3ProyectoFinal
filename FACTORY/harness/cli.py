@@ -19,6 +19,9 @@ def dispatch(args: argparse.Namespace) -> dict:
     project = safe(ROOT, f"PROJECTS/{name}")
     if args.command == "admit":
         return admit(project)
+    if args.command == "provision":
+        from .runners import provision
+        return provision(project)
     return Session(project).start(getattr(args, "run", None))
 
 
@@ -26,7 +29,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="factory")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
-    for name in ("admit", "run", "resume"):
+    for name in ("admit", "run", "resume", "provision"):
         command = commands.add_parser(name)
         command.add_argument("project")
         if name == "resume":

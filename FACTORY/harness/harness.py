@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from FACTORY.state.run_state import RunState
-from . import context, gates, models, registry
+from . import context, gates, models, registry, runners
 from .budget import BudgetManager
 from .crosscheck import crosscheck
 from .intake import inventory
@@ -65,7 +65,17 @@ class Harness:
                     state.artifacts[path.removeprefix("project:")] = digest(text.encode())
                 return saved
 
-            result = registry.invoke(self.policy.tools[name], args, put, quarantine, budget.remaining())
+            def run(tool: str, data: dict) -> dict:
+                handler = {"run_tests": runners.run_tests, "e2e_browser": runners.e2e_browser}.get(tool)
+                if handler:
+                    return handler(self.project, state.run_id, state.seq + 1, data)
+                if tool == "secret_scan":
+                    return runners.secret_scan(self.project)
+                if tool == "dep_audit":
+                    return runners.dependency_audit(self.project)
+                return failure("tool_denied", "Herramienta con proceso no registrada en el arnés.")
+
+            result = registry.invoke(self.policy.tools[name], args, put, quarantine, budget.remaining(), run)
         event["tools"].append(dict(name=name, args_hash=digest(args), ok=result["ok"],
                                    error_code=result.get("error_code"), result_hash=digest(result)))
         return result
