@@ -1,0 +1,51 @@
+/* Tokens de diseño: base de game_ui + colores del contrato (Aspecto). */
+:root {
+  --bg: #070b18;
+  --panel: rgba(18, 26, 52, 0.72);
+  --line: rgba(130, 150, 210, 0.16);
+  --text: #eef1ff;
+  --muted: #9aa5cc;
+  --ok: #3ee6b0;
+  --danger: #ff6b6b;
+  --radius: 18px;
+
+  /* Colores del juego (contrato, Aspecto). */
+  --red: #ff4d6d;
+  --red-deep: #c5223f;
+  --yellow: #ffc94d;
+  --yellow-deep: #d49a12;
+  --board: #1b3a8c;
+  --board-deep: #10245c;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: radial-gradient(1200px 700px at 50% -10%, rgba(60, 90, 200, 0.28), transparent 60%), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
