@@ -3,15 +3,17 @@ import type { BenchView, BudgetView, GateCP, PhaseView, RunView } from "../data/
 import { PHASE_LABEL, STATUS_LABEL, duration, kTokens, pct, usd } from "../lib/format";
 import "./overview.css";
 
-const GAME = <span className="grad">Cuatro en Línea</span>;
 // The headline states only what the evidence supports for the current status.
-const HEADLINE: Record<RunView["status"], React.ReactNode> = {
-  complete: <>La fábrica construyó {GAME} y lo demostró con evidencia.</>,
-  running: <>La fábrica está construyendo {GAME}, fase por fase.</>,
-  needs_user_input: <>La fábrica se detuvo: {GAME} necesita una respuesta humana.</>,
-  not_answerable: <>La fábrica se abstuvo: falta evidencia para {GAME}.</>,
-  error: <>Entrega parcial de {GAME}: incompleta y reanudable.</>,
-};
+function headline(status: RunView["status"], title: string): React.ReactNode {
+  const game = <span className="grad">{title}</span>;
+  switch (status) {
+    case "complete": return <>La fábrica construyó {game} y lo demostró con evidencia.</>;
+    case "running": return <>La fábrica está construyendo {game}, fase por fase.</>;
+    case "needs_user_input": return <>La fábrica se detuvo: {game} necesita una respuesta humana.</>;
+    case "not_answerable": return <>La fábrica se abstuvo: falta evidencia para {game}.</>;
+    case "error": return <>Entrega parcial de {game}: incompleta y reanudable.</>;
+  }
+}
 
 export function Hero({ run }: { run: RunView }) {
   const ms = run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : 0;
@@ -21,7 +23,7 @@ export function Hero({ run }: { run: RunView }) {
     <div className="hero panel">
       <div className="hero-main">
         <div className="eyebrow">Corrida {run.increment} · {run.workOrderId}</div>
-        <h1>{HEADLINE[run.status]}</h1>
+        <h1>{headline(run.status, run.game.title)}</h1>
         <p className="hero-sub">
           Orden de trabajo → 10 fases con compuerta en código → producto en <code>OUTPUT/{run.increment}/</code>, verificado
           contra el oráculo por hash. Cada afirmación remite a un evento de traza.
@@ -33,7 +35,7 @@ export function Hero({ run }: { run: RunView }) {
           {ms > 0 && <span className="pill muted">duración {duration(ms)}</span>}
           <span className="pill muted mono">{run.runId}</span>
         </div>
-        <FlowStrip />
+        <FlowStrip run={run} />
       </div>
       <div className="hero-gates">
         <div className="hg-head">
@@ -176,19 +178,19 @@ export function TokensPanel({ phases }: { phases: PhaseView[] }) {
   );
 }
 
-const FLOW = [
-  { k: "Orden", d: "work_order.json", cls: "io" },
+const flow = (run: RunView) => [
+  { k: "Orden", d: run.workOrderId, cls: "io" },
   { k: "Fábrica", d: "10 fases · 7 capas", cls: "fab" },
-  { k: "Producto", d: "OUTPUT/v1.0/app", cls: "prod" },
-  { k: "Banco", d: "E1-TC · TC-F · k=5", cls: "bench" },
+  { k: "Producto", d: `OUTPUT/${run.increment}/app`, cls: "prod" },
+  { k: "Banco", d: `${run.game.id}-TC · TC-F · k=5`, cls: "bench" },
   { k: "Compuerta", d: "promoción booleana", cls: "gate" },
 ];
 
 /** Order → factory → product → bench → gate: what is evaluated is the factory, not just the game. */
-function FlowStrip() {
+function FlowStrip({ run }: { run: RunView }) {
   return (
     <ol className="flow-strip" aria-label="Flujo de evaluación">
-      {FLOW.map((f, i) => (
+      {flow(run).map((f, i) => (
         <li key={f.k} className={f.cls} style={{ animationDelay: `${i * 0.35}s` }}>
           <b>{f.k}</b>
           <span className="mono">{f.d}</span>

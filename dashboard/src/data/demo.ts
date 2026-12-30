@@ -146,6 +146,7 @@ const E1_TC = [
 
 export const demoRun: RunView = {
   runId: "RUN-20261218-demo",
+  game: { id: "E1", title: "Cuatro en Línea", colors: ["R", "A"], surface: "#1b3a8c", discs: ["#ff4d6d", "#ffc94d"], falls: true },
   factoryRef: "FAB-JUEGO-WEB-01@1.0.0",
   workOrderId: "WO-PA-E1-01",
   project: "PRJ-E1-zuniga",

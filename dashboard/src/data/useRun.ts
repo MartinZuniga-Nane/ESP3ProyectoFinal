@@ -20,9 +20,19 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Opens on a live run when there is one, otherwise on the latest completed run (the evidence). */
+/** `?run=<id>` opens that run: each game has its own link. */
+function linked(): string | null {
+  return new URLSearchParams(window.location.search).get("run");
+}
+
+function remember(runId: string): void {
+  window.history.replaceState(null, "", `?run=${encodeURIComponent(runId)}${window.location.hash}`);
+}
+
+/** Opens on the linked run, then on a live run when there is one, otherwise on the latest completed run (the evidence). */
 function preferred(list: RunSummary[]): string {
-  return (list.find((r) => r.status === "running") ?? list.find((r) => r.status === "complete") ?? list[0]!).runId;
+  const asked = linked();
+  return (list.find((r) => r.runId === asked) ?? list.find((r) => r.status === "running") ?? list.find((r) => r.status === "complete") ?? list[0]!).runId;
 }
 
 /**
@@ -82,5 +92,6 @@ export function useRun(): RunState {
     return () => { alive = false; if (timer) window.clearInterval(timer); };
   }, [selected, demo, status]);
 
-  return { run, runs, demo, loading, error, select: setSelected };
+  const select = (runId: string) => { remember(runId); setSelected(runId); };
+  return { run, runs, demo, loading, error, select };
 }

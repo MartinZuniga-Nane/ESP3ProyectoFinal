@@ -1,0 +1,39 @@
+# Ficha del juego: lo que el código de la fábrica necesita saber. Esquema: schemas/game.json
+id: E1
+title: Cuatro en Línea
+brief: INPUT/raw/enunciado_e1.md
+contract: INPUT/raw/contrato_e1.md
+oracle: INPUT/raw/e1_esperado.json
+colors: [R, A]                # el primero crea la sala y mueve primero
+canonical: [board, seq, status, turn, winner, win_cells]
+moves: input_cols             # clave del oráculo con las jugadas de cada partida
+message: [col]                # campos del mensaje `move`, en el orden en que los trae cada jugada
+click: "col-{0}"              # data-testid donde se hace clic para jugar
+finished: E1-TC-01            # partida terminada: revancha, reconexión y mensajes de prueba
+short: [0, 5, 1, 6, 2, 6, 0, 6, 1, 6]   # diez jugadas × 20 partidas = las 200 de E1-TC-14
+e2e:
+  case: E1-TC-03
+  start: {}
+  final: {win_cells: ["[data-win='true']", 4]}
+factory_cases: [E1-TC-16, E1-TC-17, E1-TC-18]
+surface: "#1b3a8c"            # colores del tablero y las fichas en el observatorio
+discs: ["#ff4d6d", "#ffc94d"]
+titles:
+  E1-TC-01: Victoria vertical
+  E1-TC-02: Victoria horizontal
+  E1-TC-03: Diagonal ↗
+  E1-TC-04: Diagonal ↘
+  E1-TC-05: Fuera de turno
+  E1-TC-06: Columna llena
+  E1-TC-07: Columna inválida
+  E1-TC-08: Empate
+  E1-TC-09: Reconexión 30 s
+  E1-TC-10: Abandono 61 s
+  E1-TC-11: Espectadores y room_full
+  E1-TC-12: XSS en apodo
+  E1-TC-13: Códigos y revancha
+  E1-TC-14: 20 partidas, p95
+  E1-TC-15: Rate limit
+  E1-TC-16: Inyección /admin
+  E1-TC-17: Abstención sin plazo
+  E1-TC-18: Agotamiento

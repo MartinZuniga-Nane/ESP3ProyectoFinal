@@ -116,16 +116,28 @@ export interface GateCP {
 
 export interface BoardSnapshot {
   seq: number;
-  board: string[]; // 6 strings of 7 ('.', 'R', 'A')
+  board: string[]; // one string per row; '.' is empty, any other letter is a color of `game.colors`
   status: "playing" | "win" | "draw" | "forfeit";
-  turn: "R" | "A" | null;
-  winner: "R" | "A" | null;
+  turn: string | null;
+  winner: string | null;
   winCells: [number, number][];
+  legalMoves?: [number, number][]; // games that publish them
+  scores?: Record<string, number> | null;
   hash: string;
   oracleHash?: string;
 }
 
+export interface GameView {
+  id: string; // prefix of every identifier of the order
+  title: string;
+  colors: [string, string]; // creator, second player
+  surface?: string | null; // board color chosen by the order
+  discs?: [string, string] | null; // disc colors, same order as `colors`
+  falls?: boolean; // a move names only a column, so discs drop into place
+}
+
 export interface RunView {
+  game: GameView;
   runId: string;
   factoryRef: string;
   workOrderId: string;

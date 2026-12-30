@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { BenchCase, BenchView, BoardSnapshot, LayerView, MatrixRow, SecurityNotice } from "../data/types";
+import type { BenchCase, BenchView, BoardSnapshot, GameView, LayerView, MatrixRow, SecurityNotice } from "../data/types";
 import "./sections.css";
 
 /* ── Seven layers (Figura 1) ─────────────────────────────────────── */
@@ -44,15 +44,16 @@ export function Layers({ layers }: { layers: LayerView[] }) {
 }
 
 /* ── Bench grid ──────────────────────────────────────────────────── */
-export function Bench({ bench }: { bench: BenchView }) {
+export function Bench({ bench, game }: { bench: BenchView; game: GameView }) {
   const [tab, setTab] = useState<"factory" | "product">("product");
   const rows = tab === "factory" ? bench.factory : bench.product;
   const passed = rows.filter((r) => r.runs.every(Boolean)).length;
+  const rowsLabel = `${game.id}-TC-01…${bench.product.at(-1)?.id.slice(-2) ?? "16"}`;
   return (
     <div className="panel bench">
       <div className="bench-bar">
         <div className="seg" role="group" aria-label="Banco">
-          <button aria-pressed={tab === "product"} onClick={() => setTab("product")}>Producto · E1-TC-01…18</button>
+          <button aria-pressed={tab === "product"} onClick={() => setTab("product")}>Producto · {rowsLabel}</button>
           <button aria-pressed={tab === "factory"} onClick={() => setTab("factory")}>Fábrica · TC-F-01…15</button>
         </div>
         <span className="muted tnum">{passed}/{rows.length} casos en verde en las {bench.k} repeticiones</span>
@@ -74,7 +75,7 @@ function BenchRow({ r }: { r: BenchCase }) {
       <span className="br-runs" aria-label={`${r.runs.filter(Boolean).length} de ${r.runs.length}`}>
         {r.runs.map((ok, i) => <span key={i} className={ok ? "d ok" : "d bad"} />)}
       </span>
-      <span className="br-kind">{r.deterministic ? "determinista" : "con modelo"}</span>
+      <span className="br-kind">{r.deterministic ? "determinista" : "depende del tiempo"}</span>
     </div>
   );
 }
@@ -107,7 +108,7 @@ export function Matrix({ rows }: { rows: MatrixRow[] }) {
                 <td className="mono">{r.ac}</td>
                 <td>{r.component}</td>
                 <td className="mono">{r.decision} · {r.tasks.join(", ")}</td>
-                <td className="mono"><div className="tests">{r.tests.map((t) => <span key={t}>{t.replace("E1-", "")}</span>)}</div></td>
+                <td className="mono"><div className="tests">{r.tests.map((t) => <span key={t}>{t.replace(/^E\d+-/, "")}</span>)}</div></td>
                 <td className="mono ev">{r.evidence}</td>
                 <td><span className={`pill ${r.verdict === "pass" ? "ok" : r.verdict === "fail" ? "fail" : "muted"}`}>{r.verdict}</span></td>
               </tr>
@@ -149,7 +150,7 @@ export function Security({ notices }: { notices: SecurityNotice[] }) {
 }
 
 /* ── Replay board ────────────────────────────────────────────────── */
-export function Replay({ caseId, snapshots }: { caseId: string; snapshots: BoardSnapshot[] }) {
+export function Replay({ caseId, snapshots, game }: { caseId: string; snapshots: BoardSnapshot[]; game: GameView }) {
   const [i, setI] = useState(snapshots.length - 1);
   const [playing, setPlaying] = useState(false);
   const timer = useRef<number | null>(null);
@@ -161,23 +162,34 @@ export function Replay({ caseId, snapshots }: { caseId: string; snapshots: Board
     }), 650);
     return () => { if (timer.current) window.clearInterval(timer.current); };
   }, [playing, snapshots.length]);
-  if (!snapshots.length) return null;
+  if (!snapshots.length) return <div className="panel replay-empty muted">La partida aparece cuando QA la juega contra el producto.</div>;
   const s = snapshots[Math.min(i, snapshots.length - 1)]!;
   const prev = i > 0 ? snapshots[i - 1] : undefined;
   const win = new Set(s.winCells.map(([r, c]) => `${r},${c}`));
   const match = s.oracleHash ? s.hash === s.oracleHash : null;
   const start = () => { if (i >= snapshots.length - 1) setI(0); setPlaying(true); };
-  const cols = s.board[0]?.length ?? 7; // 7×6 original, 8×7 after the perturbation
+  const cols = s.board[0]?.length ?? 7;
+  const legal = new Set((s.legalMoves ?? []).map(([r, c]) => `${r},${c}`));
+  const tone: Record<string, string> = { [game.colors[0]]: "first", [game.colors[1]]: "second" };
+  const look = {
+    "--cols": cols,
+    "--surface": game.surface ?? "#1b3a8c",
+    "--first": game.discs?.[0] ?? "#ff4d6d",
+    "--second": game.discs?.[1] ?? "#ffc94d",
+  } as React.CSSProperties;
 
   return (
-    <div className="panel replay" style={{ "--cols": cols } as React.CSSProperties}>
+    <div className="panel replay" style={look}>
       <div className="rp-board-wrap">
         <div className="rp-board" role="grid" aria-label={`Tablero ${caseId}, jugada ${s.seq}`}>
           {s.board.map((row, r) =>
             [...row].map((cell, c) => {
-              const isNew = prev && prev.board[r]![c] === "." && cell !== ".";
+              const was = prev?.board[r]![c];
+              const isNew = was === "." && cell !== ".";
+              const turned = was !== undefined && was !== "." && was !== cell;
+              const motion = turned ? "turned" : !isNew ? "" : game.falls ? "drop" : "placed";
               return (
-                <span key={`${r}-${c}`} role="gridcell" className={`rp-cell ${cell === "R" ? "r" : cell === "A" ? "a" : ""} ${win.has(`${r},${c}`) ? "win" : ""} ${isNew ? "drop" : ""}`} style={isNew ? ({ "--row": r } as React.CSSProperties) : undefined} />
+                <span key={`${r}-${c}`} role="gridcell" className={`rp-cell ${tone[cell] ?? ""} ${win.has(`${r},${c}`) ? "win" : ""} ${legal.has(`${r},${c}`) ? "legal" : ""} ${motion}`} style={isNew && game.falls ? ({ "--row": r } as React.CSSProperties) : undefined} />
               );
             }),
           )}
@@ -185,12 +197,13 @@ export function Replay({ caseId, snapshots }: { caseId: string; snapshots: Board
         <div className="rp-cols mono" aria-hidden="true">{Array.from({ length: cols }, (_, c) => <span key={c}>{c}</span>)}</div>
       </div>
       <div className="rp-side">
-        <div className="eyebrow">Oráculo vigente · motor de referencia · {caseId}</div>
+        <div className="eyebrow">Respuestas del producto · {caseId}</div>
         <div className="rp-state">
           <div><span className="muted">seq</span><b className="tnum">{s.seq}</b></div>
           <div><span className="muted">status</span><b>{s.status}</b></div>
           <div><span className="muted">turno</span><b>{s.turn ?? "—"}</b></div>
           <div><span className="muted">ganador</span><b>{s.winner ?? "—"}</b></div>
+          {s.scores && game.colors.map((c) => <div key={c}><span className="muted">fichas {c}</span><b className="tnum">{s.scores![c]}</b></div>)}
         </div>
         <div className={`rp-hash ${match === true ? "ok" : match === false ? "bad" : ""}`}>
           {s.oracleHash ? (

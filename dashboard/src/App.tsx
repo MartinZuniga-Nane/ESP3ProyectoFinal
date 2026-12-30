@@ -35,6 +35,11 @@ function useActiveSection(): string {
 export default function App() {
   const { run, runs, demo, loading, error, select } = useRun();
   const active = useActiveSection();
+  const runId = run?.runId;
+  // Sections exist only once a run is loaded, so a link such as `?run=…#banco` scrolls then.
+  useEffect(() => {
+    if (runId && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [runId]);
 
   return (
     <div className="app">
@@ -51,7 +56,7 @@ export default function App() {
           <label className="meta-chip">
             corrida
             <select value={run?.runId} onChange={(e) => select(e.target.value)} className="run-select">
-              {runs.map((r) => <option key={r.runId} value={r.runId}>{r.runId} · {r.increment} · {r.status}</option>)}
+              {runs.map((r) => <option key={r.runId} value={r.runId}>{r.project} · {r.increment} · {r.status} · {r.runId.slice(0, 8)}</option>)}
             </select>
           </label>
         )}
@@ -98,12 +103,12 @@ export default function App() {
 
               <section id="banco" className="section">
                 <div className="section-head"><h2>Banco de pruebas</h2><p>k = {run.bench.k} repeticiones; los casos deterministas deben pasar todas.</p></div>
-                <Bench bench={run.bench} />
+                <Bench bench={run.bench} game={run.game} />
               </section>
 
               <section id="replay" className="section">
-                <div className="section-head"><h2>Reconstrucción del oráculo</h2><p>El motor de referencia de la fábrica rehace la partida jugada a jugada sobre el oráculo vigente del proyecto (INPUT actual, no el de cada corrida) y su hash se compara con el oráculo docente.</p></div>
-                <Replay caseId={run.showcase.caseId} snapshots={run.showcase.snapshots} />
+                <div className="section-head"><h2>Partida del banco</h2><p>Cada tablero es lo que respondió el juego entregado, jugada a jugada. El hash del último se compara con el del oráculo.</p></div>
+                <Replay key={run.runId} caseId={run.showcase.caseId} snapshots={run.showcase.snapshots} game={run.game} />
               </section>
 
               <section id="matriz" className="section">
