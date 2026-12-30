@@ -1,0 +1,444 @@
+/* App styles: arcade night + classic green Reversi board. Tokens live in tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% -10%, #1b2a5e 0, var(--bg) 60%) fixed, var(--bg);
+}
+
+#app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+#lobby,
+#room {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  backdrop-filter: blur(8px);
+}
+
+#room {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 44px;
+  letter-spacing: 0.02em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---- lobby ---- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0 8px;
+}
+
+label {
+  font-weight: 600;
+}
+
+input {
+  font: inherit;
+  font-size: 18px;
+  color: var(--text);
+  background: #0d1530;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error-text {
+  margin: 0;
+  color: #ff9d9d;
+}
+
+.actions {
+  margin: 8px 0 16px;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  color: #04201a;
+  background: var(--ok);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#copy-code,
+#leave {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+/* ---- room header ---- */
+.room-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- players ---- */
+.players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.player-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.player-card.active {
+  border-color: var(--ok);
+  box-shadow: 0 0 18px rgba(62, 230, 176, 0.45);
+}
+
+.player-card.empty {
+  opacity: 0.8;
+}
+
+.player-label {
+  flex: 1 1 140px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.score {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.swatch-N {
+  background: radial-gradient(circle at 32% 28%, #3a4258 0, var(--black) 60%);
+  border: 3px solid var(--black-edge);
+}
+
+.swatch-B {
+  background: radial-gradient(circle at 32% 28%, #ffffff 0, var(--white) 50%, var(--white-deep) 100%);
+  border: 3px solid var(--white-deep);
+}
+
+.conn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.player-card[data-connected='false'] .conn-dot {
+  background: var(--danger);
+}
+
+/* ---- board ---- */
+#board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 8), 1fr);
+  grid-template-rows: repeat(var(--rows, 8), 1fr);
+  gap: 2px;
+  width: min(92vw, 70vh, 560px);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  padding: 8px;
+  background: var(--board-deep);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.board-row {
+  display: contents;
+}
+
+.cell {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--board);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  perspective: 300px;
+}
+
+.cell:hover {
+  background: #178a61;
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+/* Pieces: radial discs with a light edge; the inner ring differs by color (solid vs dotted). */
+.piece {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.piece::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+}
+
+.piece-N {
+  background: radial-gradient(circle at 32% 28%, #3a4258 0, var(--black) 60%);
+  border: 3px solid var(--black-edge);
+}
+
+.piece-N::after {
+  border: 3px solid rgba(238, 241, 255, 0.6);
+}
+
+.piece-B {
+  background: radial-gradient(circle at 32% 28%, #ffffff 0, var(--white) 50%, var(--white-deep) 100%);
+  border: 3px solid var(--white-deep);
+}
+
+.piece-B::after {
+  border: 3px dotted var(--black-edge);
+}
+
+/* Legal move: small hollow dot. */
+.cell[data-legal='true']::before {
+  content: '';
+  position: absolute;
+  left: 38%;
+  top: 38%;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+
+/* Ghost piece of the color to play on hover or keyboard focus. */
+#board[data-turn='N'] .cell[data-legal='true']:is(:hover, :focus-visible)::after,
+#board[data-turn='B'] .cell[data-legal='true']:is(:hover, :focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+#board[data-turn='N'] .cell[data-legal='true']:is(:hover, :focus-visible)::after {
+  background: var(--black);
+  border: 3px solid var(--black-edge);
+}
+
+#board[data-turn='B'] .cell[data-legal='true']:is(:hover, :focus-visible)::after {
+  background: var(--white);
+  border: 3px solid var(--white-deep);
+}
+
+.cell[data-legal='true']:is(:hover, :focus-visible)::before {
+  opacity: 0;
+}
+
+/* Animations: presentation only, all under 450 ms. */
+.piece.flip {
+  animation: flip var(--flip-ms) ease-out;
+}
+
+.piece.pop {
+  animation: pop var(--pop-ms) ease-out;
+}
+
+#board.shake {
+  animation: shake 400ms ease-in-out;
+}
+
+@keyframes flip {
+  from {
+    transform: rotateY(180deg) scale(0.9);
+  }
+  to {
+    transform: rotateY(0) scale(1);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+/* ---- status, result, toasts ---- */
+#status {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.result {
+  padding: 14px 16px;
+  border: 1px solid var(--ok);
+  border-radius: 14px;
+  background: rgba(62, 230, 176, 0.08);
+  text-align: center;
+}
+
+.result p {
+  margin: 6px 0;
+}
+
+#result-text {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.toast {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+#reconnect {
+  background: rgba(255, 209, 102, 0.12);
+  border: 1px solid var(--focus);
+  text-align: center;
+}
+
+.toast-error {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  max-width: 92vw;
+  z-index: 10;
+  color: #ffffff;
+  background: #3b1118;
+  border: 1px solid var(--danger);
+}
+
+.event-log {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.event-log ol {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+
+@media (max-width: 520px) {
+  .players {
+    grid-template-columns: 1fr;
+  }
+
+  #lobby,
+  #room {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

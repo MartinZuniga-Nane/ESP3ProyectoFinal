@@ -1,0 +1,26 @@
+/* Design tokens: arcade night base (game_ui) + Reversi colors (Aspecto). */
+:root {
+  --bg: #070b18;
+  --panel: rgba(18, 26, 52, 0.72);
+  --line: rgba(130, 150, 210, 0.16);
+  --text: #eef1ff;
+  --muted: #9aa5cc;
+  --ok: #3ee6b0;
+  --danger: #ff6b6b;
+  --radius: 18px;
+
+  /* Reversi (Aspecto) */
+  --black: #11151f;
+  --black-edge: #4a556f;
+  --white: #f4f6ff;
+  --white-deep: #b9c2dc;
+  --board: #12704f;
+  --board-deep: #0a4632;
+
+  --focus: #ffd166;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --flip-ms: 320ms;
+  --pop-ms: 280ms;
+
+  color-scheme: dark;
+}

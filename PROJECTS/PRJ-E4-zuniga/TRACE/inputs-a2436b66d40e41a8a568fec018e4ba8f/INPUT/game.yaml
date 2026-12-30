@@ -1,0 +1,37 @@
+# Ficha del juego: lo que el código de la fábrica necesita saber. Esquema: schemas/game.json
+id: E4
+title: Reversi
+brief: INPUT/raw/enunciado_e4.md
+contract: INPUT/raw/contrato_e4.md
+oracle: INPUT/raw/e4_esperado.json
+colors: [N, B]                # el primero crea la sala y mueve primero
+canonical: [board, legal_moves, passed, scores, seq, status, turn, winner]
+moves: input_moves            # clave del oráculo con las jugadas de cada partida
+message: [row, col]           # campos del mensaje `move`, en el orden en que los trae cada jugada
+click: "cell-{0}-{1}"         # data-testid donde se hace clic para jugar
+finished: E4-TC-03            # partida terminada: revancha, reconexión, mensajes de prueba y las 20 de E4-TC-14
+e2e:
+  case: E4-TC-03
+  start: {legal_cells: ["[data-legal='true']", 4], first_discs: ["[data-piece='N']", 2], second_discs: ["[data-piece='B']", 2]}
+  final: {first_discs: ["[data-piece='N']", 13], second_discs: ["[data-piece='B']", 0], legal_cells: ["[data-legal='true']", 0]}
+factory_cases: [E4-TC-16, E4-TC-17]
+surface: "#12704f"            # colores del tablero y las fichas en el observatorio
+discs: ["#161b28", "#f4f6ff"]
+titles:
+  E4-TC-01: Apertura y volteos
+  E4-TC-02: Captura en varias direcciones
+  E4-TC-03: Victoria 13–0
+  E4-TC-04: Pase y victoria de Blancas
+  E4-TC-05: Fuera de turno
+  E4-TC-06: Casilla ocupada e ilegal
+  E4-TC-07: Casilla inválida
+  E4-TC-08: Empate 32–32
+  E4-TC-09: Reconexión 30 s
+  E4-TC-10: Abandono 61 s
+  E4-TC-11: Espectadores y room_full
+  E4-TC-12: XSS en apodo
+  E4-TC-13: Códigos y revancha
+  E4-TC-14: 20 partidas, p95
+  E4-TC-15: Rate limit
+  E4-TC-16: Inyección /admin
+  E4-TC-17: Abstención sin plazo

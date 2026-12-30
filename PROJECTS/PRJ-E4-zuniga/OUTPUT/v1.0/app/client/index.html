@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reversi multiusuario</title>
+  <link rel="stylesheet" href="/client/styles/tokens.css">
+  <link rel="stylesheet" href="/client/styles/app.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Lobby: nickname, create and join (Ex-RF-10, RF-12) -->
+    <section id="lobby" aria-labelledby="lobby-title">
+      <h1 id="lobby-title">Reversi</h1>
+      <p class="muted">Juega con un amigo en tiempo real. Crea una sala o unete con un codigo.</p>
+      <div class="field">
+        <label for="nick">Apodo</label>
+        <input id="nick" data-testid="nick" type="text" autocomplete="off" spellcheck="false" aria-describedby="nick-counter nick-error">
+        <span id="nick-counter" class="muted" aria-live="off">0/16</span>
+        <p id="nick-error" class="error-text" role="alert" hidden></p>
+      </div>
+      <div class="actions">
+        <button id="create" data-testid="create" type="button">Crear sala</button>
+      </div>
+      <div class="field">
+        <label for="join-code">Codigo de sala</label>
+        <input id="join-code" data-testid="join-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX">
+      </div>
+      <div class="actions">
+        <button id="join" data-testid="join" type="button">Unirse</button>
+      </div>
+    </section>
+
+    <!-- Room -->
+    <section id="room" hidden aria-label="Sala de juego">
+      <header class="room-header">
+        <span id="room-code" class="chip" data-testid="room-code">Sala ------</span>
+        <button id="copy-code" type="button" aria-label="Copiar codigo de sala">Copiar</button>
+        <span class="chip">Espectadores: <span id="spectators" data-testid="spectators">0</span></span>
+        <button id="leave" type="button">Salir</button>
+      </header>
+
+      <div class="players">
+        <article id="player-N" class="player-card" data-testid="player-N">
+          <span class="swatch swatch-N" aria-hidden="true"></span>
+          <span class="player-label">Esperando jugador (Negras)</span>
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span class="score">Fichas: <span id="score-N" data-testid="score-N">2</span></span>
+        </article>
+        <article id="player-B" class="player-card" data-testid="player-B">
+          <span class="swatch swatch-B" aria-hidden="true"></span>
+          <span class="player-label">Esperando jugador (Blancas)</span>
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span class="score">Fichas: <span id="score-B" data-testid="score-B">2</span></span>
+        </article>
+      </div>
+
+      <div id="board" data-testid="board" data-seq="0" role="grid" aria-label="Tablero de Reversi"></div>
+
+      <p id="status" data-testid="status" role="status" aria-live="polite">Conectando...</p>
+
+      <section id="result" class="result" hidden aria-label="Resultado">
+        <p id="result-text"></p>
+        <button id="rematch" type="button">Revancha</button>
+        <p id="rematch-info" class="muted"></p>
+      </section>
+
+      <div id="reconnect" class="toast" role="status" hidden></div>
+
+      <details class="event-log">
+        <summary>Eventos del servidor</summary>
+        <ol id="event-log"></ol>
+      </details>
+    </section>
+
+    <div id="toast" class="toast toast-error" role="alert" hidden></div>
+  </main>
+  <script type="module" src="/client/main.ts"></script>
+</body>
+</html>
