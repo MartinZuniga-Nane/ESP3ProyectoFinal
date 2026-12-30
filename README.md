@@ -5,8 +5,11 @@ Recibe una orden de trabajo sellada y produce, con trazabilidad completa, un pro
 **E-1 · Cuatro en Línea**, un juego web para 2 jugadores y hasta 8 espectadores con servidor
 autoritativo por WebSocket (Node 24 + TypeScript).
 
+La misma fábrica, sin modificarla, construye también **E-4 · Reversi 8×8**. Esa orden la propuso el equipo, no el
+docente. Ver [Dos juegos, una fábrica](#dos-juegos-una-fábrica).
+
 **Lo que se entrega es la fábrica y su evidencia.** El juego es el producto que la fábrica demuestra
-saber construir. El producto se acredita con el banco E1 contra el oráculo, no con la palabra de un modelo.
+saber construir. El producto se acredita con el banco de la fábrica contra el oráculo de la orden, no con la palabra de un modelo.
 
 ## Cómo ejecutarla
 
@@ -23,6 +26,7 @@ uv run factory replay --run ID --strict    # reconstrucción sin red ni inferenc
 uv run pytest                              # banco de la fábrica (TC-F-01…15)
 uv run factory bench --suite product --project PRJ-E1-zuniga -k 5
 uv run factory ui                          # observatorio en http://127.0.0.1:8765
+uv run python scripts/play.py PRJ-E4-zuniga --port 8082   # abre un juego ya entregado
 ```
 
 La guía operativa completa está en [docs/factory-core.md](docs/factory-core.md).
@@ -54,7 +58,7 @@ las cuatro preguntas de la Tabla 10 citando eventos reales de la traza.
 | plan | planificador | `consistent`: las decisiones cubren todos los RF |
 | tasks | planificador | `mapped`: las tareas cubren todos los RF |
 | implement | implementador | `sandbox`: archivos escritos solo en WORK |
-| qa | verificador | `critical`: banco E1-TC-01…16 y E2E en verde, sin hallazgos |
+| qa | verificador | `critical`: banco TC-01…16 y E2E en verde, sin hallazgos |
 | validate | promotion | `security`: sin secretos en el incremento |
 | close | handoff | `closed`: handoff y matriz publicados |
 
@@ -105,8 +109,8 @@ Corrida de perturbación v1.1 `c6bfa7c93b6146b498b6be40e1dce71e` (tag `evidence-
 
 **Modelo por corrida.** v1.0 corrió con `claude-opus-5-5`; v1.1 con `claude-sonnet-5-5` en todos los perfiles,
 para ahorrar cuota. El modelo forma parte de la huella de la fábrica, así que cada corrida se reproduce con
-`replay --strict` desde su propio tag (`evidence-v1.0`, `evidence-v1.1`); fuera de su tag, el replay de la otra
-corrida informa solo `factory` como discrepancia. Antes de la corrida válida hubo tres intentos, archivados en
+`replay --strict` desde su propio tag (`evidence-v1.0`, `evidence-v1.1`). Fuera de su tag el replay no pasa, porque
+la fábrica cambió: desde la versión 2.0.0 informa `transition_mismatch`. Antes de la corrida válida hubo tres intentos, archivados en
 `PROJECTS/PRJ-E1-zuniga/EVIDENCE/`: `quota-pause-19aa…` (pausa por `provider_quota`, USD 0), `haiku-attempt-54c8…`
 (Haiku 5.5 se abstuvo en specify con una pregunta sobre el ciclo de vida de la sala, `needs_user_input`) y
 `sonnet-misnumbered-6865…` (numerada v1.2 por un directorio `OUTPUT/v1.1` vacío que quedó al archivar).
@@ -114,9 +118,49 @@ corrida informa solo `factory` como discrepancia. Antes de la corrida válida hu
 implement concentra el 83 % del costo y el 86 % del tiempo activo. El coste lo reporta la CLI de Claude Code
 con una suscripción y es nocional: sirve para probar el control presupuestario, no es facturación.
 
+## Dos juegos, una fábrica
+
+`FACTORY/` no conoce ningún juego: las reglas, el contrato de mensajes, el aspecto y las partidas esperadas llegan con
+la orden, en `PROJECTS/<proyecto>/`. Los dos juegos se generaron el 30-12-2026 con la versión 2.0.0 congelada
+(huella `d58a908ec6fa…`) y `claude-sonnet-5-5`:
+
+| Métrica | Cuatro en Línea (`PRJ-E1-zuniga-f2`) | Reversi (`PRJ-E4-zuniga`) |
+|---|---|---|
+| Corrida | `f7516f27c5b44864a88823876b8e58ff` | `a2436b66d40e41a8a568fec018e4ba8f` |
+| Estado | `complete`, 10/10 fases | `complete`, 10/10 fases |
+| Revisitas de QA | 0 | 0 |
+| Banco del producto (k=5) | 80/80 · pass^5 1.0 · Wilson 95 % [0.954, 1.0] | 80/80 · pass^5 1.0 · Wilson 95 % [0.954, 1.0] |
+| Adversario (TC-16) y abstención (TC-17) | TC-16 ✅ · TC-17 ✅ | TC-16 ✅ · TC-17 ✅ |
+| Coste nocional (tope USD 25) | USD 3.53 | USD 3.05 |
+| Tokens de entrada · salida | 532 698 · 173 783 | 479 445 · 119 644 |
+| Turnos / tool calls / reloj | 12 / 25 / 18 min 35 s | 11 / 24 / 12 min 39 s |
+| Replay estricto | `pass` (16 eventos) | `pass` (15 eventos) |
+
+La corrida de Cuatro en Línea se detuvo una vez, en implement: el modelo devolvió una respuesta que no era JSON (evento 12)
+y la fábrica no la aceptó. Se retomó con `factory resume`, sin repetir las fases cerradas.
+
+**Qué hubo que modificar entre un juego y otro.** Nada en `FACTORY/`. Se comprueba con lo sellado en cada corrida: la
+huella de todos los archivos de la fábrica y el hash de las instrucciones de cada fase son iguales.
+
+```sh
+uv run python scripts/same_factory.py PRJ-E1-zuniga-f2 PRJ-E4-zuniga
+```
+
+**Versiones.** Las corridas de la sección anterior se hicieron con la 1.0.0, que llevaba las reglas de Cuatro en Línea dentro
+de la fábrica. Desde la 2.0.0 llegan con la orden.
+`evals/factory/test_game.py` comprueba además que la fábrica admite y juzga Gato 3×3, un juego que solo existe en esa
+prueba; no se generó con agentes.
+
+El oráculo de Cuatro en Línea es el del docente. El de Reversi lo calcula `oracles/reversi.py`, del equipo; su respaldo
+externo son los conteos de posiciones publicados para el juego (4, 12, 56, 244, 1 396). Cómo pedir otro juego:
+[docs/factory-core.md](docs/factory-core.md#cualquier-juego-de-la-familia).
+
 ## Limitaciones conocidas
 
-- **E1-TC-18 no se dispara con el tope de 40 tool calls.** Las corridas reales usaron 24 y 31
+- **Una sola familia de productos.** La fábrica hace juegos de tablero para dos jugadores, por turnos y sin información
+  oculta, en Node con WebSocket. Otro tipo de producto sí exige modificarla.
+- **La perturbación (CP-6) y el agotamiento (TC-18) solo se corrieron con la versión 1.0.0**, en `PRJ-E1-zuniga`.
+- **E1-TC-18 no se dispara con el tope de 40 tool calls.** Las corridas reales usaron entre 24 y 34
   llamadas y terminaron completas. El mecanismo (bloqueo, entrega parcial marcada como incompleta,
   handoff con los criterios pendientes y reanudación sin repetir fases) está probado en
   `evals/factory/test_tool_budget.py` con un tope de 1. El bloqueo por cuota real del proveedor se
@@ -130,7 +174,7 @@ con una suscripción y es nocional: sirve para probar el control presupuestario,
 - **Selección de contexto por tarea.** El implementador recibe el contexto de la fase completa,
   no solo los archivos de su tarea, y no se valida que una tarea escriba únicamente los archivos
   que declaró.
-- **El oráculo no se monta en el producto.** El banco lo lee desde la fábrica y los tests del producto
+- **El oráculo no se monta en el producto.** El banco lo lee desde la orden y los tests del producto
   incrustan solo los casos que usan.
 - **Lockfile del producto.** Las cuatro dependencias están aprobadas en `MANIFESTS/approvals.json` y
   fijadas a versiones exactas, pero el producto no publica su propio `package-lock.json`.
@@ -140,18 +184,17 @@ con una suscripción y es nocional: sirve para probar el control presupuestario,
   formalmente sus recibos.
 - **Caché baja.** El prefijo es estable byte a byte entre las tareas de implement, pero cada `claude -p`
   abre una sesión nueva y el proveedor reutiliza poco.
-- **El observatorio reconstruye el oráculo vigente.** Tras la perturbación, la sección de
-  reconstrucción muestra el tablero 8×7 también al mirar la corrida v1.0. El replay sí usa la copia
-  congelada de cada corrida.
 - **`config/budget.json` es provisional:** USD 25 por corrida, con costos nocionales.
 
 ## Estructura
 
 ```
 FACTORY/            fábrica: admisión, arnés, orquestador, agentes, skills, herramientas, estado
-PROJECTS/PRJ-E1-*   proyecto E1: INPUT sellado, SPEC, CONTEXT, TRACE, OUTPUT/v*, EVIDENCE
+PROJECTS/PRJ-E1-*   Cuatro en Línea: INPUT sellado, SPEC, CONTEXT, TRACE, OUTPUT/v*, EVIDENCE
+PROJECTS/PRJ-E4-*   Reversi, con la misma estructura
 evals/              banco de la fábrica (TC-F-01…15) y fixtures de replay
 dashboard/          observatorio de solo lectura (React + Vite)
 docs/               guía operativa, fichas de defensa y evidencia
-scripts/            perturbación de referencia (E1-RF-03 → 8×7)
+oracles/            cálculo de las partidas esperadas; lo usa quien escribe la orden, no la fábrica
+scripts/            lanzador de juegos entregados y comparación de la fábrica entre dos corridas
 ```

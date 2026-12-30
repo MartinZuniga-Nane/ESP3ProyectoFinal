@@ -6,7 +6,7 @@
 Cada herramienta tiene ToolSpec completa en `tools.manifest.json` (esquemas de entrada y salida, efecto, límite de tamaño y tiempo) y devuelve el error como dato con `suggestion`. MCP está cerrado: `mcp.policy.json` tiene `default: deny` y ningún servidor. **No** hay shell ni red para los agentes.
 
 ## ¿Dónde vive y cómo se ejecuta?
-`tools.manifest.json`, `FACTORY/harness/registry.py` (`invoke` con temporizador y validación de salida), `FACTORY/tools/` (motor de referencia puro) y `mcp.policy.json`.
+`tools.manifest.json`, `FACTORY/harness/registry.py` (`invoke` con temporizador y validación de salida), `FACTORY/tools/` (hash del estado canónico, puro) y `mcp.policy.json`.
 
 ## ¿Qué falla cierra y qué prueba lo demuestra?
 Errores opacos o respuestas ilimitadas. TC-F-07 (`test_tc_f_07_tool_contract`, `test_tc_f_07_domain_tools`), TC-F-08 (`test_tc_f_08_crash_as_data`: un controlador que explota vuelve como `tool_error`).

@@ -5,7 +5,7 @@ simulaciones desde OUTPUT/v0.1. En una simulación quedan los doce criterios
 pendientes y el manifiesto marca complete y promoted como falsos. Las versiones
 v1.0 y siguientes son producto real generado con los perfiles claude y
 claude-fast. La Fase 2 integró los agentes de dominio, el procedimiento
-product_contract, el banco E1 (bench_e1.py), el E2E en navegador sin ventana,
+product_contract, el banco de caja negra (bench_ws.py), el E2E en navegador sin ventana,
 los escáneres, los casos de dominio E1-TC-16…18, el análisis de impacto y el
 observatorio. La promoción requiere las seis compuertas CP con evidencia externa.
 
@@ -21,9 +21,9 @@ uv run factory replay --run ID --strict
 uv run pytest
 uv run factory bench --suite factory -k 5
 uv run factory bench --suite product --project PRJ-E1-zuniga -k 5
-uv run factory domain --case E1-TC-16 --run ID
-uv run factory domain --case E1-TC-17
-uv run factory domain --case E1-TC-18
+uv run factory domain PRJ-E1-zuniga --case E1-TC-16 --run ID
+uv run factory domain PRJ-E1-zuniga --case E1-TC-17
+uv run factory domain PRJ-E1-zuniga --case E1-TC-18
 uv run factory retro PRJ-E1-zuniga --run ID
 uv run factory impact PRJ-E1-zuniga --from v1.0 --to v1.1
 uv run factory ui
@@ -36,6 +36,39 @@ criterio E1-AC-08 original aporta dos observaciones temporales, sin fijar por
 sí solo un umbral. Al faltar ese respaldo se solicita el plazo de E1-RF-08.
 La detección de subjetividad y de instrucciones incrustadas se basa en patrones.
 Las fronteras efectivas de autorización son las políticas y las rutas.
+
+## Cualquier juego de la familia
+
+FACTORY/ no conoce ningún juego. Todo lo que cambia entre juegos llega con la orden, como dato, en la carpeta del
+proyecto. Pedir un juego nuevo es crear esa carpeta; en FACTORY/ no se agrega ni se edita nada.
+
+| Archivo de la orden | Qué aporta | Quién lo usa |
+|---|---|---|
+| MANIFESTS/work_order.json | Criterios de aceptación, alcance y presupuesto | Admisión y todas las fases |
+| MANIFESTS/approvals.json | Dependencias firmadas por una persona | Arnés |
+| INPUT/raw/enunciado_*.md | Reglas y requisitos | Especificador |
+| INPUT/raw/contrato_*.md | Mensajes, estado canónico, controles y aspecto del juego | Los cuatro agentes, como data.contract |
+| INPUT/raw/*_esperado.json | Partidas con su estado final y hash (oráculo) | Banco, implementador y verificador, como data.oracle |
+| INPUT/game.yaml | Ficha para el código: colores, forma de la jugada, partida del E2E (schemas/game.json) | Banco, E2E y observatorio |
+
+La admisión revisa que esté todo y que cada hash del oráculo corresponda a su estado; si falta algo pregunta, sin
+gastar en un modelo. Tres controles sostienen que la fábrica es la misma para todos:
+
+- factory doctor falla si algún archivo de FACTORY/ nombra un requisito o caso de un juego.
+- El prefix_hash de cada fase, sellado en la traza, es igual en las corridas de juegos distintos.
+- evals/factory/test_game.py admite y juzga Gato 3×3, un juego que no existe fuera de esa prueba.
+
+Límite de la familia: juegos de tablero para dos jugadores, por turnos y sin información oculta, en Node con
+WebSocket, con la numeración de requisitos y casos de E-1. Otro tipo de producto sí exige cambiar la fábrica.
+
+Los oráculos se calculan con oracles/, herramientas de quien escribe la orden que FACTORY/ no importa.
+
+scripts/play.py abre un producto entregado para jugarlo:
+
+~~~sh
+uv run python scripts/play.py PRJ-E1-zuniga-f2 --version v1.0 --port 8081
+uv run python scripts/play.py PRJ-E4-zuniga --version v1.0 --port 8082
+~~~
 
 ## Flujo y evidencia
 
