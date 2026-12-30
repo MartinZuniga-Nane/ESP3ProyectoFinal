@@ -1,0 +1,13 @@
+{
+  "work_order_id": "WO-PA-E1-01",
+  "policy": "approvals_required_for: new_dependency, external_write, deployment, persistent_memory. Solo una persona cambia status a approved y firma decided_by; la fábrica nunca lo hace.",
+  "new_dependency": [
+    {"package": "ws", "version": "8.18.3", "scope": "runtime", "reason": "Servidor WebSocket: Node.js no trae servidor WebSocket nativo; reimplementar RFC 6455 abre una clase de falla nueva.", "status": "approved", "decided_by": "Martin Zuñiga (aprobación explícita en la sesión)", "decided_at": "2026-12-17"},
+    {"package": "typescript", "version": "5.9.3", "scope": "dev", "reason": "Typecheck (tsc --noEmit) exigido por el stack Node.js LTS + TypeScript; la ejecución usa el type-stripping nativo de Node 24.", "status": "approved", "decided_by": "Martin Zuñiga (aprobación explícita en la sesión)", "decided_at": "2026-12-17"},
+    {"package": "@types/node", "version": "24.10.1", "scope": "dev", "reason": "Tipos de la plataforma para el typecheck.", "status": "approved", "decided_by": "Martin Zuñiga (aprobación explícita en la sesión)", "decided_at": "2026-12-17"},
+    {"package": "@types/ws", "version": "8.18.1", "scope": "dev", "reason": "Tipos de ws para el typecheck.", "status": "approved", "decided_by": "Martin Zuñiga (aprobación explícita en la sesión)", "decided_at": "2026-12-17"}
+  ],
+  "external_write": [],
+  "deployment": [],
+  "persistent_memory": []
+}
