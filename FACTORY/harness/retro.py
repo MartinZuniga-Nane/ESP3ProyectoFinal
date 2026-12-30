@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import game
 from .models import estimate
 from .paths import PathResolver
 from .storage import ROOT, safe
@@ -29,8 +30,8 @@ def proposals(project: Path, run_id: str) -> list[dict]:
             id=f"MP-{run_id[:8]}-fixtures",
             metric=f"tokens de salida de implement en la iteración {heaviest['seq']} (copia de {', '.join(copies)})",
             before=heaviest["tokens"]["output"], expected=max(heaviest["tokens"]["output"] - wasted, 0),
-            evaluation="Montar INPUT/raw/e1_esperado.json de solo lectura en test/fixtures del sandbox; repetir la "
-                       "corrida E1 y comparar ledger.phases.implement.output con el mismo banco en verde.",
+            evaluation=f"Montar {game.load(project)['oracle']} de solo lectura en test/fixtures del sandbox; repetir la "
+                       "corrida y comparar ledger.phases.implement.output con el mismo banco en verde.",
             rollback="Retirar el montaje del sandbox en runners.sandbox y la línea de product_contract que lo anuncia."))
     revisits = state.revisits.get("implement", 0)
     if revisits:

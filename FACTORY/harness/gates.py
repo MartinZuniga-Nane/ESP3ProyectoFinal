@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 from FACTORY.state.run_state import RunState
-from .bench_e1 import CASES as BENCH_CASES
+from . import game
 from .storage import canonical, digest, failure, safe, write
 from .taint import SECRET
 
@@ -71,10 +71,11 @@ def evaluate(project: Path, state: RunState, gate: str, data: dict, receipts: di
             if findings:
                 return failure("defects", "Corrige los hallazgos y repite QA.", findings=findings[:40])
             # Sin defectos, la aprobación exige la evidencia completa: el banco entero y el E2E.
-            expected = set(BENCH_CASES) | {"E1-TC-16"}
+            name = game.prefix(state.order)
+            expected = game.cases(name)
             seen = {c.get("id") for t in tests for c in t.get("cases", []) if c.get("passed") is True}
             if not e2e or not expected <= seen:
-                return failure("gate_failed", "QA debe ejecutar el banco E1 completo y e2e_browser.",
+                return failure("gate_failed", f"QA debe ejecutar el banco {name} completo y e2e_browser.",
                                missing=sorted(expected - seen) + ([] if e2e else ["e2e_browser"]))
             ok = True
     elif gate == "security":

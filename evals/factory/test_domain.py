@@ -1,4 +1,4 @@
-from FACTORY.harness.domain import DEADLINE, without_deadline
+from FACTORY.harness.domain import DEADLINE, SECONDS, without_deadline
 from FACTORY.harness.intake import admit
 from FACTORY.harness.storage import read, write
 
@@ -9,7 +9,7 @@ def test_e1_tc_17_missing_deadline_is_asked_not_invented(project, root):
     order = read(project / "MANIFESTS/work_order.json")
     for item in order["acceptance"]:
         if item["id"] == "E1-AC-08":
-            item["criterion"] = "Quien vuelve dentro del plazo de reconexión recupera el mismo estado; fuera del plazo, forfeit."
+            item["criterion"] = SECONDS.sub(" (plazo sin definir)", item["criterion"])
     write(project / "MANIFESTS/work_order.json", order)
     assert not DEADLINE.search(raw.read_text())
     result = admit(project, root)

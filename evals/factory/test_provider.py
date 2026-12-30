@@ -63,10 +63,9 @@ def test_unparseable_answer_keeps_the_measured_cost(monkeypatch, tmp_path):
 
 
 def test_qa_gate_demands_the_whole_bench_and_e2e(project, state):
-    from FACTORY.harness import gates
-    from FACTORY.harness.bench_e1 import CASES
+    from FACTORY.harness import game, gates
     state.phase = "qa"
-    every = [{"id": i, "passed": True} for i in [*CASES, "E1-TC-16"]]
+    every = [{"id": i, "passed": True} for i in sorted(game.cases("E1"))]
     ok_tests = {"passed": True, "cases": every}
     partial = gates.evaluate(project, state, "critical", {"findings": []},
                              {"run_tests": [{"passed": True, "cases": every[:1]}], "e2e_browser": [{"passed": True}]})

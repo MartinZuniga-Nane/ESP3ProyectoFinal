@@ -1,0 +1,35 @@
+{
+  "id": "E7",
+  "title": "Gato",
+  "brief": "INPUT/raw/enunciado.md",
+  "contract": "INPUT/raw/contrato.md",
+  "oracle": "INPUT/raw/esperado.json",
+  "colors": [
+    "X",
+    "O"
+  ],
+  "canonical": [
+    "board",
+    "seq",
+    "status",
+    "turn",
+    "winner"
+  ],
+  "moves": "jugadas",
+  "message": [
+    "fila",
+    "columna"
+  ],
+  "click": "casilla-{0}-{1}",
+  "finished": "E7-TC-01",
+  "e2e": {
+    "case": "E7-TC-01",
+    "start": {},
+    "final": {}
+  },
+  "titles": {},
+  "factory_cases": [
+    "E7-TC-16",
+    "E7-TC-17"
+  ]
+}

@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 
+from . import game
 from .storage import read, safe, write
 
 
@@ -18,20 +19,16 @@ def state_for(project: Path, version: str) -> dict:
     raise ValueError(f"No hay corrida completa para {version}")
 
 
-def admitted(project: Path, state: dict, name: str) -> Path:
-    """Un archivo de INPUT/raw tal como lo admitió la corrida (copia congelada en TRACE si existe)."""
-    frozen = project / "TRACE" / f"inputs-{state['run_id']}" / "INPUT" / "raw" / name
-    return frozen if frozen.exists() else project / "INPUT" / "raw" / name
-
-
 def oracle_of(project: Path, state: dict) -> dict:
-    return read(admitted(project, state, "e1_esperado.json"))
+    card, folder = game.of_run(project, state["run_id"])
+    return read(folder / card["oracle"])
 
 
 def table_rows(project: Path, state: dict) -> dict[str, str]:
     """Filas RF/RNF/AC/TC del enunciado admitido: la base determinista del análisis (la SPEC la redacta un modelo)."""
-    text = admitted(project, state, "enunciado_e1.md").read_text()
-    return {line.split("|")[1].strip(): line for line in text.splitlines() if re.match(r"\| E1-(RF|RNF|AC|TC)-\d+", line)}
+    card, folder = game.of_run(project, state["run_id"])
+    text = (folder / card["brief"]).read_text()
+    return {line.split("|")[1].strip(): line for line in text.splitlines() if re.match(fr"\| {card.id}-(RF|RNF|AC|TC)-\d+", line)}
 
 
 def impact(project: Path, old: str, new: str) -> dict:
@@ -40,7 +37,7 @@ def impact(project: Path, old: str, new: str) -> dict:
     ta, tb = table_rows(project, a), table_rows(project, b)
     rows_changed = sorted(k for k in ta.keys() | tb.keys() if ta.get(k) != tb.get(k))
     cases_changed = sorted(k for k in oa.keys() | ob.keys()
-                           if k.startswith("E1-TC-") and json.dumps(oa.get(k), sort_keys=True) != json.dumps(ob.get(k), sort_keys=True))
+                           if "-TC-" in k and json.dumps(oa.get(k), sort_keys=True) != json.dumps(ob.get(k), sort_keys=True))
     inputs = sorted(k for k in set(a["seal"]) | set(b["seal"]) if a["seal"].get(k) != b["seal"].get(k))
     reqs_a = {r["rf"]: r for r in a["outputs"]["specify"]["requirements"]}
     reqs_b = {r["rf"]: r for r in b["outputs"]["specify"]["requirements"]}
@@ -82,7 +79,7 @@ def impact(project: Path, old: str, new: str) -> dict:
              f"- Archivos del producto modificados: {len(product)}", "",
              "| Archivo | + | − |", "|---|---|---|"]
     lines += [f"| {p['file']} | {p['added']} | {p['removed']} |" for p in product]
-    lines += ["", f"Banco E1 sobre {new}: {sum(tests.values())}/{len(tests)} casos en verde."]
+    lines += ["", f"Banco {game.prefix(b['order'])} sobre {new}: {sum(tests.values())}/{len(tests)} casos en verde."]
     if "divergences" in result:
         lines += ["", "## Predicción previa frente a lo observado",
                   f"Coincide: {'sí' if result['prediction_matches'] else 'no'}"]

@@ -7,14 +7,9 @@ HANDLERS: dict[str, Callable[[dict], dict]] = {}
 import hashlib
 import json
 
-CANONICAL_FIELDS = ("board", "seq", "status", "turn", "winner", "win_cells")
-
-
 def state_hash(args: dict) -> dict:
-    """SHA-256 del estado canónico de E1 (Listado E1-2), idéntico al del oráculo."""
-    state = args["state"]
-    canon = {k: state[k] for k in CANONICAL_FIELDS}
-    text = json.dumps(canon, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """SHA-256 del estado canónico recibido, idéntico al del oráculo. Qué claves lleva lo dice el contrato de la orden."""
+    text = json.dumps(args["state"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return {"sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
 
 

@@ -1,5 +1,6 @@
 """Análisis estático del límite de E/S y consistencia de registros."""
 import ast
+import re
 from pathlib import Path
 
 import yaml
@@ -14,6 +15,9 @@ FORBIDDEN = {"os", "io", "pathlib", "shutil", "tempfile", "subprocess", "socket"
              "urllib", "httpx", "aiohttp", "openai", "anthropic", "ftplib", "importlib", "builtins"}
 IO = {"open", "read_text", "write_text", "read_bytes", "write_bytes", "mkdir", "rglob", "glob",
       "unlink", "urlopen", "popen", "system", "exec", "eval", "__import__", "generate"}
+
+
+GAME_ID = re.compile(r"\bE\d+-(?:AC|RF|RNF|TC)-")  # la fábrica no nombra requisitos ni casos de ningún juego
 
 
 def violations(path: Path) -> list[int]:
@@ -93,8 +97,12 @@ def doctor(root: Path = ROOT) -> dict:
     for path in files:
         if path.relative_to(root / "FACTORY").parts[0] != "harness":
             errors.extend(f"{path.relative_to(root)}:{line}" for line in violations(path))
+    for path in sorted((root / "FACTORY").rglob("*")):
+        if path.suffix in {".py", ".yaml", ".md"}:
+            errors.extend(f"{path.relative_to(root)}:{n}: identificador de un juego"
+                          for n, line in enumerate(path.read_text().splitlines(), 1) if GAME_ID.search(line))
     schemas = list((root / "schemas").glob("*.json"))
-    required = {"agent_spec", "context_pack", "factory_baseline", "handoff", "increment_manifest",
+    required = {"agent_spec", "context_pack", "factory_baseline", "game", "handoff", "increment_manifest",
                 "memory_proposal", "run_state", "tool_spec", "trace_event", "work_order"}
     errors.extend(f"schemas/{name}.json" for name in sorted(required - {p.stem for p in schemas}))
     for path in schemas:

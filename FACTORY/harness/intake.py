@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from FACTORY import admission
+from .game import problems
 from .storage import ROOT, digest, read, safe, schema
 
 
@@ -23,4 +24,4 @@ def admit(project: Path, root: Path = ROOT) -> dict:
         sources = inventory(project)
     except (OSError, ValueError, RuntimeError):
         sources = {}
-    return admission.evaluate(order, invalid, sources)
+    return admission.evaluate(order, invalid, sources, [] if invalid else problems(project, order))

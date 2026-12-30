@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ficha del juego que acompaña a la orden (INPUT/game.yaml)",
+  "type": "object",
+  "properties": {
+    "id": {"type": "string", "pattern": "^E\\d+$"},
+    "title": {"type": "string", "pattern": "\\S"},
+    "brief": {"$ref": "#/$defs/file"},
+    "contract": {"$ref": "#/$defs/file"},
+    "oracle": {"$ref": "#/$defs/file"},
+    "colors": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z]$"}, "minItems": 2, "maxItems": 2, "uniqueItems": true},
+    "canonical": {"type": "array", "items": {"type": "string"}, "uniqueItems": true,
+      "allOf": [{"contains": {"const": "board"}}, {"contains": {"const": "seq"}}, {"contains": {"const": "status"}},
+                {"contains": {"const": "turn"}}, {"contains": {"const": "winner"}}]},
+    "moves": {"type": "string", "pattern": "\\S"},
+    "message": {"type": "array", "items": {"type": "string", "pattern": "^[a-z_]+$"}, "minItems": 1},
+    "click": {"type": "string", "pattern": "^[a-z][a-z-]*\\{0\\}(-\\{[1-9]\\})*$"},
+    "finished": {"$ref": "#/$defs/case"},
+    "short": {"type": "array", "minItems": 5},
+    "e2e": {
+      "type": "object",
+      "properties": {"case": {"$ref": "#/$defs/case"}, "start": {"$ref": "#/$defs/counts"}, "final": {"$ref": "#/$defs/counts"}},
+      "required": ["case", "start", "final"],
+      "additionalProperties": false
+    },
+    "titles": {"type": "object", "additionalProperties": {"type": "string"}},
+    "factory_cases": {"type": "array", "items": {"$ref": "#/$defs/case"}, "minItems": 2},
+    "surface": {"type": "string", "pattern": "^#[0-9a-f]{6}$"},
+    "discs": {"type": "array", "items": {"type": "string", "pattern": "^#[0-9a-f]{6}$"}, "minItems": 2, "maxItems": 2}
+  },
+  "required": ["id", "title", "brief", "contract", "oracle", "colors", "canonical", "moves", "message", "click", "finished",
+               "e2e", "titles", "factory_cases"],
+  "additionalProperties": false,
+  "$defs": {
+    "file": {"type": "string", "pattern": "^INPUT/raw/[\\w.-]+$"},
+    "case": {"type": "string", "pattern": "^E\\d+-TC-\\d{2}$"},
+    "counts": {"type": "object", "additionalProperties": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "integer", "minimum": 0}],
+      "minItems": 2, "maxItems": 2}}
+  }
+}

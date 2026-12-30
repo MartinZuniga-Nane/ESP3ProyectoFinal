@@ -1,6 +1,6 @@
-"""Motor de reglas de referencia de E1, puro y parametrizado por dimensiones.
+"""Reglas de Cuatro en Línea, puras y parametrizadas por dimensiones. Las usa quien escribe la orden, no la fábrica.
 
-Sirve para dos cosas: comprobar que la fábrica entiende el oráculo docente (reproduce sus hashes en
+Sirven para dos cosas: comprobar que se entiende el oráculo docente (reproduce sus hashes en
 7×6) y derivar el oráculo de una perturbación (8×7) cuando el docente no lo entrega. La derivación
 solo es válida si la reproducción del oráculo original es exacta.
 """

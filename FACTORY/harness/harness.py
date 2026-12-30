@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from FACTORY.state.run_state import RunState
-from . import context, gates, models, registry, runners
+from . import context, game, gates, models, registry, runners
 from .budget import BudgetManager
 from .crosscheck import crosscheck
 from .intake import inventory
@@ -24,15 +24,15 @@ class Harness:
         self.config = read(config) if config.exists() else {}
 
     def role(self, node: dict, state: RunState) -> dict:
-        role = node["node"]
-        base = {"id": role, "allowed_tools": [], "context": node.get("context", [])}
+        role, wanted = node["node"], node.get("context", [])
+        base = {"id": role, "allowed_tools": [], "context": wanted}
         agent_path = safe(self.root, f"FACTORY/agents/{identifier(role)}.yaml")
         if node["type"] == "model" and (agent_path.exists() or self.profiles[node["profile"]]["provider"] != "replay"):
             base = self.policy.agent(role)
             if "allowed_tools" in node:
                 base["allowed_tools"] = sorted(set(base["allowed_tools"]).intersection(node["allowed_tools"]))
             if "context" in node:
-                base["context"] = sorted(set(base["context"]).intersection(node["context"]))
+                base["context"] = sorted(set(base["context"]).intersection(wanted))
         elif node["type"] == "model" or "tool" in node:
             base["allowed_tools"] = node.get("allowed_tools", [])
         permitted = set(state.order["constraints"]["allowed_tools"]) & set(base["allowed_tools"])
@@ -113,7 +113,8 @@ class Harness:
             return failure("input_changed", "Restaura INPUT según el sello.", False)
         if any(digest(safe(self.project, key).read_bytes()) != value for key, value in state.artifacts.items()):
             return failure("artifact_changed", "Restaura los artefactos registrados.", False)
-        pack, prompt = context.build(self.project, state, role, self.limits["context_budget_tokens"], quarantine)
+        pack, prompt = context.build(self.project, state, role, self.limits["context_budget_tokens"], quarantine,
+                                     game.load(self.project).files)
         schema("context_pack").validate(pack)
         write(safe(self.project, f"CONTEXT/packs/{state.run_id}-{state.seq + 1}.json"), pack)
         event["input"]["pack_hash"] = digest(pack)

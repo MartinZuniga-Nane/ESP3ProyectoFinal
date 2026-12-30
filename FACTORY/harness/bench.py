@@ -61,11 +61,10 @@ def bench(k: int) -> dict:
 
 
 def bench_product(project: Path, k: int) -> dict:
-    """Banco E1 de caja negra k veces sobre el incremento publicado (no sobre WORK)."""
+    """Banco de caja negra del juego k veces sobre el incremento publicado (no sobre WORK)."""
     import shutil
 
-    from . import runners
-    from .bench_e1 import run_bench
+    from . import bench_ws, game, runners
 
     versions = sorted((p for p in (project / "OUTPUT").glob("v[1-9]*") if (p / "handoff.json").exists()
                        and read(p / "handoff.json")["status"] == "complete"), key=lambda p: p.name)
@@ -75,7 +74,8 @@ def bench_product(project: Path, k: int) -> dict:
     chain = runners.toolchain_dir(project) / "node_modules"
     if not chain.exists():
         return failure("toolchain_missing", "Ejecuta `uv run factory provision <proyecto>`.")
-    oracle = read(project / "INPUT/raw/e1_esperado.json")
+    card, folder_in = game.of_run(project, read(folder / "handoff.json")["run_id"])  # las entradas de esa corrida
+    oracle = read(folder_in / card["oracle"])
     cases, metrics, start = {}, [], monotonic()
     for i in range(k):
         box = runners.SANDBOX / f"bench-{folder.name}" / str(i)
@@ -84,10 +84,11 @@ def bench_product(project: Path, k: int) -> dict:
         shutil.copytree(folder / "app", box)
         (box / "node_modules").symlink_to(chain, target_is_directory=True)
         with runners.server(box) as (port, log):
-            result = run_bench(port, oracle, log)
+            result = bench_ws.run(card, port, oracle, log)
         for case in result["cases"]:
             cases.setdefault(case["id"], []).append(case["passed"])
         metrics.append(result["metrics"])
+        write(project / "EVIDENCE" / f"game-{folder.name}.json", result["frames"])
     hits, total = sum(map(sum, cases.values())), sum(map(len, cases.values()))
     out = {"suite": "product", "increment": folder.name, "k": k, "cases": cases, "pass@1": hits / total,
            "pass^k": sum(map(all, cases.values())) / len(cases), "wilson_95": wilson(hits, total),

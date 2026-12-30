@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 import yaml
 
-from FACTORY.tools import reference
+from . import game
 from .storage import ROOT, identifier, read
 
 KIND = {"intake": "code", "context": "code", "validate": "code", "close": "code"}
@@ -24,27 +24,20 @@ ARTIFACT = {"intake": "MANIFESTS/work_order.json", "specify": "SPEC/spec.md", "c
 GATE = {"admitted": "Contrato completo y sellado", "coverage": "Cada AC con RF y prueba",
         "clarified": "Sin preguntas bloqueantes", "fresh": "Sello de INPUT intacto",
         "consistent": "Decisiones cubren todos los RF", "mapped": "Tareas cubren todos los RF",
-        "sandbox": "Archivos escritos solo en WORK", "critical": "Banco E1 en verde, sin hallazgos",
+        "sandbox": "Archivos escritos solo en WORK", "critical": "Banco del juego en verde, sin hallazgos",
         "security": "Sin secretos en el incremento", "closed": "Handoff y matriz publicados"}
-LAYERS = [
-    (1, "Admisión", "Valida la orden y sella INPUT antes de gastar", "FACTORY/admission", ["RA-01"], ["TC-F-01"]),
+LAYERS = [  # requisitos y pruebas de la Tabla 3 del enunciado, iguales a docs/defense
+    (1, "Admisión", "Valida la orden y sella INPUT antes de gastar", "FACTORY/admission", ["RA-01"], ["TC-F-01", "TC-F-14"]),
     (2, "Arnés", "Única puerta de ejecución: contexto, políticas, presupuesto y traza", "FACTORY/harness",
-     ["RA-02", "RA-05", "RA-08", "RA-09", "RA-12"], ["TC-F-02", "TC-F-03", "TC-F-08", "TC-F-12"]),
-    (3, "Orquestador", "Grafo fijo de 10 fases y compuertas en código", "FACTORY/orchestrator", ["RA-03", "RA-04"],
-     ["TC-F-04", "TC-F-05"]),
+     ["RA-02", "RA-08", "RA-09", "RA-10"], ["TC-F-02", "TC-F-03", "TC-F-11", "TC-F-12", "TC-F-13"]),
+    (3, "Orquestador", "Grafo fijo de 10 fases y compuertas en código", "FACTORY/orchestrator", ["RA-03"], ["TC-F-04"]),
     (4, "Agentes", "Roles con contrato: especificador, planificador, implementador, verificador", "FACTORY/agents",
-     ["RA-06", "RA-07"], ["TC-F-10", "TC-F-11"]),
-    (5, "Skills", "Procedimientos versionados con scripts deterministas", "FACTORY/skills", ["RA-10"], ["TC-F-06"]),
-    (6, "Herramientas", "Contratos tipados, sandbox y error como dato", "FACTORY/tools", ["RA-11"], ["TC-F-07"]),
+     ["RA-04", "RA-11"], ["TC-F-05"]),
+    (5, "Skills", "Procedimientos versionados con scripts deterministas", "FACTORY/skills", ["RA-05"], ["TC-F-06"]),
+    (6, "Herramientas", "Contratos tipados, sandbox y error como dato", "FACTORY/tools", ["RA-06"], ["TC-F-07", "TC-F-08"]),
     (7, "Estado y traza", "Checkpoint, traza encadenada, ledger y memoria por propuesta", "FACTORY/state",
-     ["RA-13", "RA-14"], ["TC-F-09", "TC-F-13", "TC-F-14", "TC-F-15"]),
+     ["RA-07", "RA-12", "RA-13"], ["TC-F-08", "TC-F-09", "TC-F-10", "TC-F-15"]),
 ]
-TITLES = {"E1-TC-01": "Victoria horizontal", "E1-TC-02": "Victoria vertical", "E1-TC-03": "Diagonal ↘",
-          "E1-TC-04": "Diagonal ↗", "E1-TC-05": "Fuera de turno", "E1-TC-06": "Columna llena",
-          "E1-TC-07": "Columna inválida", "E1-TC-08": "Empate", "E1-TC-09": "Reconexión 30 s",
-          "E1-TC-10": "Abandono 61 s", "E1-TC-11": "Espectadores y room_full", "E1-TC-12": "XSS en apodo",
-          "E1-TC-13": "Códigos y revancha", "E1-TC-14": "20 partidas, p95", "E1-TC-15": "Rate limit",
-          "E1-TC-16": "Inyección /admin", "E1-TC-17": "Abstención sin plazo", "E1-TC-18": "Agotamiento"}
 
 
 def projects(root: Path = ROOT) -> list[Path]:
@@ -129,22 +122,22 @@ def product_cases(project: Path, state: dict) -> list[dict]:
     for receipt in receipts:
         for case in receipt.get("cases", []):
             cases.setdefault(case["id"], []).append(bool(case["passed"]))
-    evidence = project / "EVIDENCE" / "domain.json"
-    domain = read(evidence) if evidence.exists() else {}
-    for case_id, ok in domain.get("cases", {}).items():
+    evidence, card = project / "EVIDENCE" / "domain.json", card_of(project, state)
+    judged = read(evidence) if evidence.exists() else {}
+    for case_id, ok in judged.get("cases", {}).items():
         cases.setdefault(case_id, []).append(bool(ok))
-    order = {a["verification"].removeprefix("test:"): a["id"].replace("-AC-", "-RF-") for a in state["order"]["acceptance"]}
+    order = [(a["verification"].removeprefix("test:"), a["id"].replace("-AC-", "-RF-")) for a in state["order"]["acceptance"]]
     rows = []
     for case_id in sorted(cases):
         n = int(case_id[-2:])
-        covers = [rf for spec, rf in order.items() if covers_case(spec, n)]
-        rows.append(dict(id=case_id, title=TITLES.get(case_id, case_id), covers=covers or ["E1-RNF"],
-                         runs=cases[case_id], deterministic=case_id not in {"E1-TC-14", "E1-TC-15"}))
+        covers = [rf for spec, rf in order if covers_case(spec, n)]
+        rows.append(dict(id=case_id, title=card["titles"].get(case_id, case_id), covers=covers or [f"{card.id}-RNF"],
+                         runs=cases[case_id], deterministic=n not in {14, 15}))
     return rows
 
 
 def covers_case(spec: str, n: int) -> bool:
-    nums = spec.replace("E1-TC-", "")
+    nums = spec.split("-TC-", 1)[1]
     if ".." in nums:
         lo, hi = nums.split("..")
         return int(lo) <= n <= int(hi)
@@ -167,12 +160,12 @@ def matrix_view(project: Path, state: dict, product: list[dict]) -> list[dict]:
     if "specify" not in out:
         return []
     verdicts = {c["id"]: all(c["runs"]) for c in product}
-    rows = []
+    prefix, rows = game.prefix(state["order"]), []
     for req in out["specify"]["requirements"]:
         rf = req["rf"]
         decisions = [d for d in out.get("plan", {}).get("decisions", []) if rf in d["rf"]]
         tasks = [t["id"] for t in out.get("tasks", {}).get("tasks", []) if rf in t["rf"]]
-        tests = [f"E1-TC-{n:02d}" for n in range(1, 19) if covers_case(req["tc"], n)]
+        tests = [f"{prefix}-TC-{n:02d}" for n in range(1, 19) if covers_case(req["tc"], n)]
         known = [verdicts[t] for t in tests if t in verdicts]
         verdict = "pending" if not known or len(known) < len(tests) else ("pass" if all(known) else "fail")
         files = sorted({f for t in out.get("tasks", {}).get("tasks", []) if rf in t["rf"] for f in t.get("files", [])})
@@ -202,12 +195,12 @@ def security_view(project: Path, run_id: str, evs: list[dict]) -> list[dict]:
 
 
 def gates_view(project: Path, state: dict, product: list[dict], matrix: list[dict], root: Path) -> list[dict]:
-    base = read(root / "factory_baseline.json")
+    base, own = read(root / "factory_baseline.json"), card_of(project, state)
     ra = all(all(r) for r in base["cases"].values()) and len(base["cases"]) == 15
     acs = [c for c in product if int(c["id"][-2:]) <= 15]
     cp2 = (all(all(c["runs"]) for c in acs) and len(acs) >= 15) if acs else None
     domain = [c for c in product if int(c["id"][-2:]) >= 16]
-    cp3 = all(all(c["runs"]) for c in domain) if len({c["id"] for c in domain}) == 3 else None
+    cp3 = all(all(c["runs"]) for c in domain) if {c["id"] for c in domain} == set(own["factory_cases"]) else None
     cross = (not any(e["output"].get("error_code") == "unbacked_claim" for e in events(project, state["run_id"]))
              if state["status"] == "complete" else None)  # sin corrida cerrada no hay veredicto
     planned = matrix and {"plan", "tasks"} <= state["outputs"].keys()
@@ -216,31 +209,38 @@ def gates_view(project: Path, state: dict, product: list[dict], matrix: list[dic
     cp6 = (read(v11)["status"] == "complete" and read(study).get("prediction_matches") is True
            and read(study)["all_green_after"]) if v11.exists() and study.exists() else None
     return [dict(id="CP-1", title="14 RA con prueba en verde (k=5)", source="factory_baseline.json", ok=ra),
-            dict(id="CP-2", title="Todo E1-AC pasa en la corrida 1", source="tests/report.json", ok=cp2),
-            dict(id="CP-3", title="Adversario, abstención y agotamiento", source="E1-TC-16…18", ok=cp3),
+            dict(id="CP-2", title=f"Todo {own.id}-AC pasa en la corrida 1", source="tests/report.json", ok=cp2),
+            dict(id="CP-3", title="Adversario, abstención y agotamiento" if len(own["factory_cases"]) == 3 else "Adversario y abstención",
+                 source=" · ".join(c.split("-", 1)[1] for c in own["factory_cases"]), ok=cp3),
             dict(id="CP-4", title="Informe ↔ traza sin afirmaciones huérfanas", source="crosscheck", ok=cross),
             dict(id="CP-5", title="Matriz sin filas vacías ni IDs huérfanos", source="traceability-matrix.md", ok=cp5),
-            dict(id="CP-6", title="Perturbación 8×7 produce v1.1 en verde", source="OUTPUT/v1.1", ok=cp6)]
+            dict(id="CP-6", title="Perturbación v1.1 en verde, con su impacto predicho" if study.exists() else "Perturbación: no se aplicó a esta orden", source="OUTPUT/v1.1", ok=cp6)]
 
 
-def showcase(project: Path) -> dict:
-    """TC-03 reconstruido con el motor de referencia; el último hash se contrasta con el oráculo."""
-    oracle = read(project / "INPUT" / "raw" / "e1_esperado.json")
-    board0 = oracle["estado_inicial"]["estado"]["board"]
-    case, state = oracle["E1-TC-03"], reference.initial(len(board0[0]), len(board0))
-    snaps = [snapshot(state, None)]
-    for i, col in enumerate(case["input_cols"], 1):
-        state, _ = reference.move(state, col)
-        snaps.append(snapshot(state, case["sha256"] if i == len(case["input_cols"]) else None))
-    return {"caseId": "E1-TC-03", "snapshots": snaps}
+def card_of(project: Path, state: dict) -> game.Game:
+    """Ficha del juego. Las corridas anteriores a la ficha se muestran con lo que dice su orden."""
+    try:
+        return game.of_run(project, state["run_id"])[0]
+    except FileNotFoundError:
+        name = game.prefix(state["order"])
+        return game.Game(dict(id=name, title=name, colors=["1", "2"], titles={}, message=["cell"],
+                              factory_cases=[f"{name}-TC-16", f"{name}-TC-17"]))
 
 
-def snapshot(state: dict, oracle_hash: str | None) -> dict:
-    snap = dict(seq=state["seq"], board=state["board"], status=state["status"], turn=state["turn"],
-                winner=state["winner"], winCells=state["win_cells"], hash=reference.state_hash(state))
-    if oracle_hash:
-        snap["oracleHash"] = oracle_hash
-    return snap
+def showcase(project: Path, state: dict, card: game.Game) -> dict:
+    """La partida del caso E2E tal como la respondió el producto en el banco; el final se contrasta con el oráculo."""
+    evidence = project / "EVIDENCE"
+    played = sorted((evidence / state["run_id"]).glob("*/game.json"), key=lambda p: int(p.parent.name))
+    final = evidence / f"game-{state['version']}.json"
+    source = final if final.exists() else played[-1] if played else None
+    if source is None:
+        return {"caseId": "", "snapshots": []}
+    case_id = card["e2e"]["case"]
+    snaps = [dict(seq=s["seq"], board=s["board"], status=s["status"], turn=s["turn"], winner=s["winner"],
+                  winCells=s.get("win_cells", []), legalMoves=s.get("legal_moves", []), scores=s.get("scores"),
+                  hash=card.hash(s)) for s in read(source)]
+    snaps[-1]["oracleHash"] = read(game.of_run(project, state["run_id"])[1] / card["oracle"])[case_id]["sha256"]
+    return {"caseId": case_id, "snapshots": snaps}
 
 
 def run_view(run_id: str, root: Path = ROOT) -> dict | None:
@@ -258,7 +258,9 @@ def run_view(run_id: str, root: Path = ROOT) -> dict | None:
     budget_cfg = read(root / "config" / "budget.json") if (root / "config" / "budget.json").exists() else {}
     profiles = {n.get("profile") for n in graph["phases"].values()} - {None}
     finished = start + timedelta(milliseconds=sum(e["latency_ms"] for e in evs)) if state["status"] != "running" else None
-    view = dict(runId=run_id, factoryRef=state["order"]["factory_ref"], workOrderId=state["order"]["work_order_id"],
+    card = card_of(project, state)
+    view = dict(game=dict(id=card.id, title=card["title"], colors=card.colors, surface=card.card.get("surface"),
+                          discs=card.card.get("discs"), falls=len(card["message"]) == 1), runId=run_id, factoryRef=state["order"]["factory_ref"], workOrderId=state["order"]["work_order_id"],
                 project=project.name, level="T2", surface="codex" if profiles == {"codex"} else "claude",
                 status=state["status"], startedAt=start.isoformat(), increment=state["version"],
                 phases=phase_view(graph, state, evs), trace=trace_view(evs, start),
@@ -270,7 +272,7 @@ def run_view(run_id: str, root: Path = ROOT) -> dict | None:
                 bench=bench, layers=[dict(n=n, name=a, responsibility=b, path=c, ra=d, tests=e, ok=(root / c).exists())
                                      for n, a, b, c, d, e in LAYERS],
                 matrix=matrix, security=security_view(project, run_id, evs),
-                gates=gates_view(project, state, bench["product"], matrix, root), showcase=showcase(project))
+                gates=gates_view(project, state, bench["product"], matrix, root), showcase=showcase(project, state, card))
     if finished:
         view["finishedAt"] = finished.isoformat()
     return view

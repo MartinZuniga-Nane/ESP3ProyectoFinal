@@ -37,7 +37,7 @@ def root(tmp_path):
 def project(root):
     dest = root / "PROJECTS/demo"
     for name in ("INPUT", "MANIFESTS"):
-        shutil.copytree(ROOT / "PROJECTS/PRJ-E1-zuniga" / name, dest / name,
+        shutil.copytree(ROOT / "PROJECTS/PRJ-E1-zuniga-f2" / name, dest / name,
                         ignore=shutil.ignore_patterns("state-*", "run-*"))
     return dest
 

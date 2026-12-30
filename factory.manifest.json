@@ -1,5 +1,5 @@
 {
-  "id": "FAB-JUEGO-WEB-01@1.0.0",
+  "id": "FAB-JUEGO-WEB-01@2.0.0",
   "nivel": "T2",
   "componentes_incluidos": [
     {"id":"admission","falla_que_cierra":"Contrato incompleto o presupuesto ausente"},

@@ -52,7 +52,7 @@
     {
       "id": "run_tests",
       "version": "1.0.0",
-      "purpose": "Construir WORK en un sandbox y ejecutar npm test, typecheck, chequeos estáticos y el banco E1-TC-01…16 de caja negra contra el oráculo",
+      "purpose": "Construir WORK en un sandbox y ejecutar npm test, typecheck, chequeos estáticos y el banco de caja negra TC-01…16 contra el oráculo de la orden",
       "when_not_to_use": "Escribir archivos o corregir código; no reemplaza la revisión adversarial del verificador",
       "effect": "run_sandbox",
       "roles": [
@@ -65,7 +65,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^E1-TC-\\d{2}$"
+              "pattern": "^E\\d+-TC-\\d{2}$"
             }
           }
         },
@@ -106,7 +106,7 @@
     {
       "id": "e2e_browser",
       "version": "1.0.0",
-      "purpose": "Jugar E1-TC-03 en dos navegadores reales y comprobar E1-RF-10 y E1-TC-12 con capturas",
+      "purpose": "Jugar en dos navegadores reales la partida que indica la ficha y comprobar RF-10 y TC-12 con capturas",
       "when_not_to_use": "Medir rendimiento o reglas del juego (eso lo hace run_tests)",
       "effect": "run_sandbox",
       "roles": [
@@ -148,7 +148,7 @@
     {
       "id": "state_hash",
       "version": "1.0.0",
-      "purpose": "Calcular el SHA-256 del estado canónico de E1 igual que el oráculo",
+      "purpose": "Calcular el SHA-256 del estado canónico igual que el oráculo; recibe solo las claves canónicas del contrato",
       "when_not_to_use": "Validar reglas del juego o comparar tableros parciales",
       "effect": "read_only",
       "roles": [
@@ -165,16 +165,14 @@
               "seq": {},
               "status": {},
               "turn": {},
-              "winner": {},
-              "win_cells": {}
+              "winner": {}
             },
             "required": [
               "board",
               "seq",
               "status",
               "turn",
-              "winner",
-              "win_cells"
+              "winner"
             ]
           }
         },

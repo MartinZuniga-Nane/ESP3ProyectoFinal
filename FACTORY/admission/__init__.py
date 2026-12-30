@@ -12,7 +12,8 @@ def merge(order: dict, config: dict) -> dict:
     return merged
 
 
-def evaluate(order: dict, invalid: list[str], sources: dict[str, str]) -> dict:
+def evaluate(order: dict, invalid: list[str], sources: dict[str, str], game: list[tuple[str, str]]) -> dict:
+    """`game`: lo que le falta a la ficha, el contrato o el oráculo del juego (lo revisa el arnés, que puede leer)."""
     questions = []
 
     def ask(field: str, option: str, cost: str) -> None:
@@ -35,10 +36,13 @@ def evaluate(order: dict, invalid: list[str], sources: dict[str, str]) -> dict:
                 ask(item["id"], "definir un umbral y prueba únicos", "Aceptar sin veredicto binario.")
             seen.add(item["id"])
         if order["factory_ref"].startswith("FAB-JUEGO-WEB-01@"):
-            reconnect = next((i["criterion"] for i in order["acceptance"] if i["id"] == "E1-AC-08"), "")
+            for field, option in game:
+                ask(field, option, "Construir o juzgar un juego distinto del pedido.")
+            prefix = min(i["id"].split("-", 1)[0] for i in order["acceptance"])
+            reconnect = next((i["criterion"] for i in order["acceptance"] if i["id"] == f"{prefix}-AC-08"), "")
             times = [int(x) for x in re.findall(r"(\d+)\s*s(?:egundos?)?\b", reconnect)]
             if len(times) < 2 and not re.search(r"(plazo|dentro de|hasta).*\d+\s*s", reconnect, re.I):
-                ask("E1-RF-08", "indicar plazo de reconexión en segundos", "Forfeit en un instante incorrecto.")
+                ask(f"{prefix}-RF-08", "indicar plazo de reconexión en segundos", "Forfeit en un instante incorrecto.")
     if questions:
         budget = order.get("question_budget", {})
         limit = budget.get("max_blocking_questions") if isinstance(budget, dict) else None

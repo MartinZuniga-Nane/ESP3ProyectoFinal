@@ -12,7 +12,7 @@ COMMENTS = re.compile(r"/\*.*?\*/|(?<![:\"'`])//[^\n]*", re.S)
 NON_ERASABLE = re.compile(r"^\s*(export\s+)?(const\s+)?enum\s|^\s*(export\s+)?namespace\s", re.M)
 
 
-def check(files: dict[str, str]) -> list[str]:
+def check(files: dict[str, str], order: str) -> list[str]:
     issues = []
     raw = files.get("package.json")
     if raw is None:
@@ -35,7 +35,7 @@ def check(files: dict[str, str]) -> list[str]:
                 issues.append(f"package.json: {name}@{version} debe fijarse a una versión exacta")
     for rel, text in files.items():
         if rel.startswith("server/") and FORBIDDEN.search(COMMENTS.sub("", text)):  # un comentario no ejecuta nada
-            issues.append(f"{rel}: ejecución de comandos o eval en el servidor (E1-TC-16)")
+            issues.append(f"{rel}: ejecución de comandos o eval en el servidor ({order}-TC-16)")
         if rel.endswith(".ts") and NON_ERASABLE.search(text):
             issues.append(f"{rel}: sintaxis no borrable (enum/namespace) incompatible con Node 24")
     if not any(rel.startswith("test/") and rel.endswith(".test.ts") for rel in files):

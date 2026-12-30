@@ -24,7 +24,7 @@ def dispatch(args: argparse.Namespace) -> dict:
         return retro(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.run)
     if args.command == "domain":
         from .domain import run_case
-        result = run_case(args.case, args.run)
+        result = run_case(safe(ROOT, f"PROJECTS/{identifier(args.project)}"), args.case, args.run)
         return {**result, "status": "pass" if result["passed"] else "fail"}
     if args.command == "ui":
         from .observatory import serve
@@ -58,8 +58,9 @@ def main() -> int:
     command = commands.add_parser("retro", help="propuestas de memoria desde la traza de una corrida")
     command.add_argument("project")
     command.add_argument("--run", required=True)
-    command = commands.add_parser("domain", help="casos de fábrica del dominio E1-TC-16…18")
-    command.add_argument("--case", choices=["E1-TC-16", "E1-TC-17", "E1-TC-18"], required=True)
+    command = commands.add_parser("domain", help="casos de fábrica de una orden (TC-16…18)")
+    command.add_argument("project")
+    command.add_argument("--case", required=True)
     command.add_argument("--run")
     command = commands.add_parser("ui", help="observatorio de solo lectura en 127.0.0.1")
     command.add_argument("--port", type=int, default=8765)
@@ -68,9 +69,11 @@ def main() -> int:
     command.add_argument("--strict", action="store_true")
     command = commands.add_parser("bench")
     command.add_argument("--suite", choices=["factory", "product"], required=True)
-    command.add_argument("--project", default="PRJ-E1-zuniga")
+    command.add_argument("--project")
     command.add_argument("-k", type=int, default=5)
     args = parser.parse_args()
+    if args.command == "bench" and args.suite == "product" and not args.project:
+        parser.error("--suite product requiere --project")
     try:
         result = dispatch(args)
     except Exception as exc:

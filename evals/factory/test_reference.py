@@ -1,7 +1,7 @@
 import json
 
 from FACTORY.harness.storage import ROOT
-from FACTORY.tools.reference import derive_oracle, initial, move, play, state_hash
+from oracles.cuatro_en_linea import derive_oracle, initial, move, play, state_hash
 
 # Oráculo docente 7×6, congelado por la corrida oficial v1.0: INPUT vivo ya lleva la perturbación 8×7.
 ORACLE = json.loads((ROOT / "PROJECTS/PRJ-E1-zuniga/TRACE/inputs-3cc33c1478fd4320b5b01a2ae501e530"
