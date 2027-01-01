@@ -73,7 +73,7 @@ QA puede devolver la corrida a implement como máximo 2 veces.
 | CP-3 | Adversario, abstención y agotamiento | ⚠️ parcial | `EVIDENCE/domain.json`: TC-16 ✅, TC-17 ✅, TC-18 ❌ (ver limitaciones) |
 | CP-4 | Informe ↔ traza sin afirmaciones huérfanas | ✅ | crosscheck del observatorio sobre la corrida v1.0 |
 | CP-5 | Matriz sin filas vacías ni IDs huérfanos | ✅ | `OUTPUT/v1.0/traceability-matrix.md` |
-| CP-6 | Perturbación 8×7 produce v1.1 en verde | ✅ | `OUTPUT/v1.1/tests/report.json`; `EVIDENCE/impact-v1.0-v1.1.md`: predicción = traza, sin divergencias |
+| CP-6 | Perturbación 8×7 produce v1.1 en verde | ✅ | `OUTPUT/v1.1/tests/report.json`; `EVIDENCE/impact-v1.0-v1.1.md`: predicción = traza, sin divergencias. Repetida con la fábrica 2.0.0 en `PRJ-E1-zuniga-f2` |
 
 RA-14 (la misma fábrica desde una segunda superficie): [docs/evidence/ra14-codex.md](docs/evidence/ra14-codex.md).
 
@@ -139,6 +139,21 @@ la orden, en `PROJECTS/<proyecto>/`. Los dos juegos se generaron el 30-12-2026 c
 La corrida de Cuatro en Línea se detuvo una vez, en implement: el modelo devolvió una respuesta que no era JSON (evento 12)
 y la fábrica no la aceptó. Se retomó con `factory resume`, sin repetir las fases cerradas.
 
+**Cambio de requisito (8×7) con la misma fábrica.** El 01-01-2027 se cambió E1-RF-03 de 7×6 a 8×7 en la orden de
+Cuatro en Línea y la 2.0.0, sin modificar, produjo la v1.1 (corrida `9a66389e19f640fd9b25d21dc0491cf9`):
+
+| Métrica | Cuatro en Línea v1.1 (`PRJ-E1-zuniga-f2`) |
+|---|---|
+| Estado | `complete`, 10/10 fases, 2 revisitas de QA |
+| Banco del producto (k=5) | 80/80 · pass^5 1.0 · Wilson 95 % [0.954, 1.0] |
+| Análisis de impacto | `prediction_matches: true`; requisitos RF-03 y RF-09, pruebas TC-01…08 y TC-13, sin divergencias |
+| Coste nocional (tope USD 25) | USD 4.92 |
+| Tokens de entrada · salida | 872 736 · 152 633 |
+| Turnos / tool calls / reloj | 16 / 38 / 17 min 12 s |
+| Replay estricto | `pass` (20 eventos) |
+
+`INPUT/` queda con la orden vigente (8×7). La orden con que se hizo cada versión está sellada en `TRACE/inputs-<corrida>/`.
+
 **Qué hubo que modificar entre un juego y otro.** Nada en `FACTORY/`. Se comprueba con lo sellado en cada corrida: la
 huella de todos los archivos de la fábrica y el hash de las instrucciones de cada fase son iguales.
 
@@ -159,8 +174,8 @@ externo son los conteos de posiciones publicados para el juego (4, 12, 56, 244, 
 
 - **Una sola familia de productos.** La fábrica hace juegos de tablero para dos jugadores, por turnos y sin información
   oculta, en Node con WebSocket. Otro tipo de producto sí exige modificarla.
-- **La perturbación (CP-6) y el agotamiento (TC-18) solo se corrieron con la versión 1.0.0**, en `PRJ-E1-zuniga`.
-- **E1-TC-18 no se dispara con el tope de 40 tool calls.** Las corridas reales usaron entre 24 y 34
+- **El agotamiento (TC-18) solo se intentó con la versión 1.0.0**, en `PRJ-E1-zuniga-tc18`.
+- **E1-TC-18 no se dispara con el tope de 40 tool calls.** Las corridas reales usaron entre 24 y 38
   llamadas y terminaron completas. El mecanismo (bloqueo, entrega parcial marcada como incompleta,
   handoff con los criterios pendientes y reanudación sin repetir fases) está probado en
   `evals/factory/test_tool_budget.py` con un tope de 1. El bloqueo por cuota real del proveedor se
