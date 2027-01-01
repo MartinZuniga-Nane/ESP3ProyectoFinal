@@ -1,0 +1,51 @@
+{
+  "perturbation": "E1-RF-03: el tablero de 7 × 6 pasa a 8 × 7 (prueba I-3, Tabla 11).",
+  "method": "Recorrido de la matriz de trazabilidad de v1.0 desde E1-RF-03 hacia criterios, tareas, pruebas y evidencia, registrado antes de correr v1.1 con la fábrica 2.0.0. Coincide con la predicción registrada para la corrida 1.0.0 (PRJ-E1-zuniga) y se contrastó con la ejecución de oracles/cuatro_en_linea_8x7.py sobre una copia del proyecto.",
+  "requirements": [
+    "E1-RF-03",
+    "E1-RF-09"
+  ],
+  "tests": [
+    "E1-TC-01",
+    "E1-TC-02",
+    "E1-TC-03",
+    "E1-TC-04",
+    "E1-TC-05",
+    "E1-TC-06",
+    "E1-TC-07",
+    "E1-TC-08",
+    "E1-TC-13"
+  ],
+  "acceptance": [
+    "E1-AC-03",
+    "E1-AC-05",
+    "E1-AC-06",
+    "E1-AC-09"
+  ],
+  "artifacts": [
+    "contrato de estado (dimensiones del tablero)",
+    "oráculo e1_esperado.json y todos sus hashes",
+    "motor de reglas del servidor",
+    "tablero del cliente",
+    "figura de salida esperada"
+  ],
+  "rationale": {
+    "E1-RF-03": "Cambian las dimensiones y el rango de columnas válidas (0–7).",
+    "E1-RF-09": "La revancha vuelve al estado inicial, cuyo hash cambia con el tablero; E1-AC-09 cita ese hash en la orden.",
+    "E1-TC-01..04": "Mismas secuencias, otras celdas finales y otros hashes.",
+    "E1-TC-05": "El hash del estado tras la jugada cambia.",
+    "E1-TC-06": "La columna se llena con 7 fichas, no 6; cambia quién juega la jugada rechazada.",
+    "E1-TC-07": "La columna fuera de rango pasa de 7 a 8.",
+    "E1-TC-08": "El empate exige otra secuencia de 56 jugadas.",
+    "E1-TC-13": "La revancha se compara con el hash del estado inicial."
+  },
+  "unchanged": [
+    "E1-TC-09",
+    "E1-TC-10",
+    "E1-TC-11",
+    "E1-TC-12",
+    "E1-TC-14",
+    "E1-TC-15",
+    "E1-TC-16"
+  ]
+}

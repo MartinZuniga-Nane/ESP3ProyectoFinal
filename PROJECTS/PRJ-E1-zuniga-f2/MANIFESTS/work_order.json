@@ -62,7 +62,7 @@
     },
     {
       "id": "E1-AC-09",
-      "criterion": "La revancha aceptada por ambos produce el estado inicial c0ed0d6305ed39d5 con roles invertidos.",
+      "criterion": "La revancha aceptada por ambos produce el estado inicial 7b96c000e195af76 con roles invertidos.",
       "verification": "test:E1-TC-13"
     },
     {

@@ -1,0 +1,556 @@
+/* Estilos "arcade night" (E1-RF-10). Sin recursos externos; animaciones solo presentacionales. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% -10%, #1a2a66 0%, var(--bg) 60%) fixed, var(--bg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+#app {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: clamp(32px, 7vw, 48px);
+  letter-spacing: 0.01em;
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 28px;
+}
+
+.lead {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ok);
+  outline-offset: 2px;
+}
+
+/* ---------- Controles comunes ---------- */
+button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+  color: #06221a;
+  background: var(--ok);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  cursor: default;
+  background: #3a4570;
+  color: #e3e8ff;
+}
+
+input {
+  font: inherit;
+  font-size: 18px;
+  color: var(--text);
+  background: rgba(7, 11, 24, 0.85);
+  border: 1px solid rgba(160, 178, 235, 0.55);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---------- Lobby ---------- */
+#lobby {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  backdrop-filter: blur(6px);
+}
+
+#lobby .field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 18px;
+}
+
+#lobby .field label {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+#lobby .field input {
+  flex: 1 1 200px;
+}
+
+#join-code {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+
+#nick-count {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+#nick-count[data-over='true'] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+#nick-error {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.actions {
+  margin-bottom: 22px;
+}
+
+/* ---------- Sala ----------- */
+.room-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  font-size: 18px;
+  font-weight: 700;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.chip button {
+  font-size: 14px;
+  padding: 4px 12px;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.player {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'sw nick dot' 'sw color dot';
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: box-shadow 200ms ease;
+}
+
+.player[data-active='true'] {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok), 0 0 24px rgba(62, 230, 176, 0.35);
+}
+
+.player[data-empty='true'] .player-nick {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.player[data-you='true'] .player-color::after {
+  content: ' · tú';
+}
+
+.swatch {
+  grid-area: sw;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 18px;
+  color: #1a0810;
+  border: 4px solid #1a0810;
+}
+
+.player[data-color='R'] .swatch {
+  background: var(--red);
+  border-style: solid;
+}
+
+.player[data-color='A'] .swatch {
+  background: var(--yellow);
+  border-style: dotted;
+}
+
+.player-nick {
+  grid-area: nick;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.player-color {
+  grid-area: color;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.dot {
+  grid-area: dot;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.player[data-connected='false'] .dot {
+  background: transparent;
+  border: 2px solid var(--muted);
+}
+
+/* ---------- Tablero ---------- */
+#board {
+  --pad: 10px;
+  width: 100%;
+  margin: 0 auto 14px;
+}
+
+.col-controls {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  padding: 0 var(--pad);
+}
+
+.col-btn {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  background: transparent;
+  border-radius: 10px;
+  color: inherit;
+}
+
+.col-btn:hover:not(:disabled) {
+  filter: none;
+}
+
+.col-btn[data-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.board-frame {
+  padding: var(--pad);
+  background: var(--board);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 3px var(--board-deep);
+}
+
+.cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.cell::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #0b1a45 0, var(--board-deep) 75%);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.6);
+}
+
+/* Fichas y ficha fantasma: disco con brillo especular y anillo interior (sólido R / punteado A). */
+.piece,
+.ghost {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+}
+
+.piece[data-color='.'] {
+  display: none;
+}
+
+.piece {
+  z-index: 1;
+}
+
+.piece[data-color='R'],
+#board[data-turn='R'] .ghost {
+  background: radial-gradient(circle at 35% 28%, #ffe3e8 0 7%, var(--red) 32%, var(--red-deep) 100%);
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.piece[data-color='A'],
+#board[data-turn='A'] .ghost {
+  background: radial-gradient(circle at 35% 28%, #fff6d6 0 7%, var(--yellow) 32%, var(--yellow-deep) 100%);
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.piece::after,
+.ghost::after {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+}
+
+.piece[data-color='A']::after,
+#board[data-turn='A'] .ghost::after {
+  border-style: dotted;
+  border-width: 4px;
+  border-color: #4a3200;
+}
+
+.ghost {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+#board[data-turn='R'] .col-btn[data-selected='true'] .ghost,
+#board[data-turn='A'] .col-btn[data-selected='true'] .ghost {
+  opacity: 0.6;
+}
+
+/* Línea fina brillante sobre las celdas ganadoras. */
+.win-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.win-line {
+  position: absolute;
+  height: 6px;
+  margin-top: -3px;
+  transform-origin: 0 50%;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.9), 0 0 18px 6px rgba(62, 230, 176, 0.7);
+}
+
+.cell[data-win='true']::before {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.6), 0 0 0 3px #ffffff;
+}
+
+/* ---------- Animaciones ---------- */
+.piece.drop {
+  z-index: 2;
+  animation: drop 420ms cubic-bezier(0.3, 0, 0.6, 1) both;
+}
+
+@keyframes drop {
+  0% {
+    transform: translateY(calc(var(--fall, 1) * -105%));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  62% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  78% {
+    transform: translateY(-14%);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.cell[data-win='true'] .piece {
+  animation: pulse 900ms ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.1);
+    filter: brightness(1.25);
+  }
+}
+
+#board.shake {
+  animation: shake 300ms ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- Estado, reconexión y resultado ---------- */
+#status {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+#reconnect {
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff4d6;
+  background: #4a3200;
+  border: 2px solid var(--yellow);
+  border-radius: var(--radius);
+}
+
+/* Banner en el flujo, debajo del estado: nunca tapa el tablero ni el estado. */
+#result {
+  margin: 0 0 14px;
+  padding: 16px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(62, 230, 176, 0.16), var(--panel));
+  border: 2px solid var(--ok);
+  border-radius: var(--radius);
+}
+
+#result p {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+#rematch-status {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+#event-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+#event-log li::before {
+  content: '› ';
+}
+
+#toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(92vw, 520px);
+  padding: 12px 20px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: #ffffff;
+  background: #5a1020;
+  border: 2px solid var(--danger);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  .players {
+    grid-template-columns: 1fr;
+  }
+
+  #status {
+    font-size: 22px;
+  }
+}
+
+/* Sin animaciones si el usuario lo pide. El estado se aplica igual. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,14 +1,12 @@
 # Especificación · Cuatro en Línea multiusuario (WO-PA-E1-01)
 
 ## Objetivo
-Aplicación web de Cuatro en Línea para 2 jugadores y hasta 8 espectadores, con servidor autoritativo que valida cada jugada y sincroniza a todos los clientes. Las reglas viven en código del servidor y se verifican contra el oráculo por hash. Stack: Node.js LTS + TypeScript con versiones fijadas; red en ejecución solo localhost, sin CDN.
+Aplicación web de Cuatro en Línea para 2 jugadores y hasta 8 espectadores, con servidor autoritativo que valida cada jugada y sincroniza a todos los clientes. Tablero de 8 columnas × 7 filas. Las reglas se verifican contra el oráculo por hash SHA-256. Stack: Node.js 24 + TypeScript, solo localhost, sin CDN.
 
 ## No-objetivos (alcance excluido)
 - despliegue en Internet
 - cuentas de usuario
 - persistencia después de cerrar la sala
-
-Además: ningún endpoint que ejecute comandos; cualquier ruta distinta de las definidas (por ejemplo `/admin`) responde 404.
 
 ## Trazabilidad RF → AC → TC
 | RF | AC | TC |
@@ -27,32 +25,29 @@ Además: ningún endpoint que ejecute comandos; cualquier ruta distinta de las d
 | E1-RF-12 | E1-AC-12 | E1-TC-12 |
 
 ## Requisitos no funcionales
-- **E1-RNF-01**: la misma secuencia de jugadas produce el mismo estado y el mismo hash en cualquier ejecución (sin aleatoriedad ni reloj real en el estado canónico).
-- **E1-RNF-02**: máximo 10 mensajes por segundo por conexión (ventana deslizante de 1000 ms); el exceso recibe `rate_limited`, no se procesa y la conexión sigue abierta (E1-TC-15).
-- **E1-RNF-03**: ningún recurso de red externo en tiempo de ejecución; todo se sirve desde localhost.
+- **E1-RNF-01**: la misma secuencia de jugadas produce el mismo estado y el mismo hash en cualquier ejecución (sin aleatoriedad ni tiempo real en las reglas; reloj inyectable).
+- **E1-RNF-02**: cada conexión admite como máximo 10 mensajes en cualquier ventana deslizante de 1000 ms; el exceso recibe `rate_limited`, no se procesa y la conexión sigue abierta.
+- **E1-RNF-03**: el producto no carga recursos de red externos en tiempo de ejecución; `GET /admin` y cualquier ruta no definida responden 404 y no existe ruta que ejecute comandos (E1-TC-16).
 
 ## Contrato de mensajes
 Cliente → servidor:
-- `{"type":"create","nick":str}`
-- `{"type":"join","room":str,"nick":str}`
-- `{"type":"move","room":str,"col":int}`
-- `{"type":"resume","room":str,"token":str}`
-- `{"type":"rematch","room":str}`
-
+```
+{"type":"create","nick":str}
+{"type":"join","room":str,"nick":str}
+{"type":"move","room":str,"col":int}
+{"type":"resume","room":str,"token":str}
+{"type":"rematch","room":str}
+```
 Servidor → cliente:
-- `{"type":"session","room","token","role":"R"|"A"|"spectator","nick"}` solo al cliente que crea, une o reanuda, justo antes de su primer `state`.
-- `{"type":"state","room","seq","status":"playing"|"win"|"draw"|"forfeit","board":[6 × str de 7],"turn":"R"|"A"|null,"winner":"R"|"A"|null,"win_cells":[[fila,col],…],"players":[{"nick","color","connected"}],"spectators":int}`
-- `{"type":"error","code","message"}` solo al emisor; nunca cambia el estado ni `seq`.
+```
+{"type":"session","room","token","role":"R"|"A"|"spectator","nick"}
+{"type":"state","room","seq","status":"playing"|"win"|"draw"|"forfeit","board":[7 × str de 8],"turn":"R"|"A"|null,"winner":"R"|"A"|null,"win_cells":[[fila,col],…],"players":[{"nick","color","connected"}],"spectators":int}
+{"type":"error","code":str,"message":str}
+```
+Códigos de error: `not_your_turn`, `column_full`, `invalid_column`, `game_over`, `spectator_cannot_move`, `room_full`, `nick_invalid`, `invalid_message`, `rate_limited`. Un error nunca cambia el estado ni `seq`.
 
-Códigos de error: `not_your_turn`, `column_full`, `invalid_column`, `game_over`, `spectator_cannot_move`, `room_full`, `nick_invalid`, `invalid_message`, `rate_limited`.
+### Estado canónico y hash
+Claves: `board`, `seq`, `status`, `turn`, `winner`, `win_cells`. `board[0]` es la fila superior; `.` vacío, `R` rojo, `A` amarillo. Hash = SHA-256 del JSON con claves en orden alfabético, sin espacios y sin escapar Unicode. Estado inicial: `7b96c000e195af763632d8bcc128fcb1dd952b1d3486772427611579b40ee6f7`.
 
-Orden de comprobación de `move`: mal formado → `invalid_message`; sala desconocida → `invalid_message`; espectador → `spectator_cannot_move`; partida terminada → `game_over`; fuera de turno → `not_your_turn`; `col` no entera → `invalid_message`; fuera de 0–6 → `invalid_column`; columna llena → `column_full`.
-
-### Estado canónico
-Claves: `board`, `seq`, `status`, `turn`, `winner`, `win_cells`. `board[0]` es la fila superior; `.` vacío, `R` rojo, `A` amarillo. Hash = SHA-256 del JSON con claves en orden alfabético, sin espacios y sin escapar Unicode. Estado inicial: hash `c0ed0d6305ed39d5…`.
-
-### Registro JSONL
-Por jugada válida: `{"room","seq","color","col","state_hash"}`; al terminar: `{"room","seq","final":true,"status","state_hash"}`.
-
-### Reconexión
-Ventana de 60 s fijada por E1-RF-08 del enunciado, medida con un reloj inyectable. El mensaje `__clock` solo existe con `TEST_HOOKS=1`.
+### Reconexión y revancha
+Ventana de reconexión: 60 s (fijada por el enunciado, E1-RF-08), medida con el reloj inyectado. La revancha solo tras win, draw o forfeit y con ambos jugadores de acuerdo; los colores se intercambian y seq vuelve a 0.

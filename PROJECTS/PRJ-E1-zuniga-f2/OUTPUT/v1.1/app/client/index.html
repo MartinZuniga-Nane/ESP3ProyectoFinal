@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuatro en Línea</title>
+  <link rel="stylesheet" href="/client/styles/tokens.css">
+  <link rel="stylesheet" href="/client/styles/app.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Lobby (E1-RF-12: apodo 1-16 caracteres; el servidor decide con nick_invalid) -->
+    <section id="lobby" aria-labelledby="hero-title">
+      <h1 id="hero-title">Cuatro en Línea</h1>
+      <p class="lead">Juega en tiempo real contra otra persona. Crea una sala o únete con un código.</p>
+
+      <div class="field">
+        <label for="nick">Apodo</label>
+        <input data-testid="nick" id="nick" type="text" autocomplete="off" spellcheck="false" aria-describedby="nick-count nick-error">
+        <span id="nick-count" aria-live="off">0/16</span>
+        <p id="nick-error" role="alert" hidden></p>
+      </div>
+
+      <div class="actions">
+        <button data-testid="create" id="create" type="button">Crear sala</button>
+      </div>
+
+      <div class="field">
+        <label for="join-code">Código de sala</label>
+        <input data-testid="join-code" id="join-code" type="text" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="K7M2QX">
+        <button data-testid="join" id="join" type="button">Unirse</button>
+      </div>
+    </section>
+
+    <!-- Sala -->
+    <section id="room" aria-label="Sala de juego" hidden>
+      <header class="room-header">
+        <span class="chip">
+          <span data-testid="room-code" id="room-code">Sala ------</span>
+          <button id="copy-code" type="button" aria-label="Copiar código de sala">Copiar</button>
+        </span>
+        <span class="chip">Espectadores: <span data-testid="spectators" id="spectators">0</span></span>
+      </header>
+
+      <div class="players">
+        <div data-testid="player-R" id="player-R" class="player" data-color="R">
+          <span class="swatch" aria-hidden="true">R</span>
+          <span class="player-nick">Esperando…</span>
+          <span class="player-color">Rojo</span>
+          <span class="dot" aria-hidden="true"></span>
+        </div>
+        <div data-testid="player-A" id="player-A" class="player" data-color="A">
+          <span class="swatch" aria-hidden="true">A</span>
+          <span class="player-nick">Esperando…</span>
+          <span class="player-color">Amarillo</span>
+          <span class="dot" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div data-testid="board" id="board" data-seq="0" role="group" aria-label="Tablero de Cuatro en Línea"></div>
+
+      <p data-testid="status" id="status" role="status" aria-live="polite">Conectando…</p>
+
+      <div id="reconnect" role="status" hidden>
+        <span id="reconnect-text">Reconectando…</span>
+        <span id="reconnect-count"></span>
+      </div>
+
+      <div id="result" hidden>
+        <h2 id="result-title"></h2>
+        <p id="result-detail"></p>
+        <button data-testid="rematch" id="rematch" type="button">Revancha</button>
+        <span id="rematch-status" aria-live="polite"></span>
+      </div>
+
+      <ol id="event-log" aria-label="Últimos mensajes del servidor"></ol>
+    </section>
+  </main>
+
+  <div id="toast" role="alert" aria-live="assertive" hidden></div>
+
+  <script type="module" src="/client/main.ts"></script>
+</body>
+</html>

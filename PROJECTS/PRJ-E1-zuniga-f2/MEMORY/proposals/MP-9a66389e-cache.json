@@ -1,0 +1,1 @@
+{"before":0.0275,"evaluation":"Pasar el prefijo estable (rol + skills) como prompt de sistema del proveedor y los datos como mensaje; repetir la corrida y medir cache_hit_ratio en el ledger.","expected":0.5,"id":"MP-9a66389e-cache","metric":"proporción de tokens de entrada servidos desde caché","rollback":"Volver a enviar prefijo y datos en un único mensaje (models.generate)."}

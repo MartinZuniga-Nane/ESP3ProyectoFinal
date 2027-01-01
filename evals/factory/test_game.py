@@ -16,6 +16,7 @@ from FACTORY.harness.storage import ROOT, canonical, read, write
 from oracles import cuatro_en_linea, reversi
 
 ORDERS = [ROOT / "PROJECTS" / name for name in ("PRJ-E1-zuniga-f2", "PRJ-E4-zuniga")]
+INPUTS = ORDERS + sorted(p for order in ORDERS for p in order.glob("TRACE/inputs-*"))  # la orden vigente y la sellada en cada corrida
 RULES = {"E1": cuatro_en_linea, "E4": reversi, "E7": gato}
 GRAPH = yaml.safe_load((ROOT / "FACTORY/orchestrator/graph.yaml").read_text())
 
@@ -81,12 +82,14 @@ def test_an_incomplete_game_is_asked_not_guessed(unknown, root, damage, field):
     assert result["status"] == "needs_user_input" and field in {q["campo"] for q in result["questions"]}
 
 
-@pytest.mark.parametrize("project", ORDERS, ids=lambda p: p.name)
+@pytest.mark.parametrize("project", INPUTS, ids=lambda p: p.name)
 def test_the_oracle_of_each_order_is_what_its_rules_compute(project):
     card = game.load(project)
     rules, oracle = RULES[card.id], read(project / card["oracle"])
     for name in [k for k in oracle if "-TC-" in k]:
-        row, state, codes = oracle[name], rules.initial(), []
+        board = oracle[name]["estado_final"]["board"]
+        size = (len(board[0]), len(board)) if card.id == "E1" else ()  # 7×6 en v1.0 y 8×7 en v1.1
+        row, state, codes = oracle[name], rules.initial(*size), []
         for played in card.moves(row):
             state, code = rules.move(state, played)
             codes += [code] if code else []

@@ -50,11 +50,14 @@ def main(project: Path) -> None:
                         "Tablero de 8 columnas por 7 filas; una jugada indica la columna 0–7")
     initial_old, initial_new = oracle["estado_inicial"]["sha256"][:16], derived["estado_inicial"]["sha256"][:16]
     text = text.replace(initial_old, initial_new)
+    text = text.replace('"board":[6 × str de 7]', f'"board":[{ROWS} × str de {COLS}]')
     text += ("\n## Cambio v1.1 (perturbación I-3 aplicada)\n\nE1-RF-03 pasa a 8 columnas × 7 filas. "
              "El oráculo `e1_esperado.json` se derivó con el motor de reglas del equipo, que reproduce "
              "byte a byte los ocho hashes del oráculo docente 7×6 antes de derivar.\n")
     (raw / "enunciado_e1.md").write_text(text)
     (raw / "e1_esperado.json").write_text(json.dumps(derived, ensure_ascii=False, indent=2) + "\n")
+    order = project / "MANIFESTS" / "work_order.json"  # E1-AC-09 cita el hash del tablero vacío
+    order.write_text(order.read_text().replace(initial_old, initial_new))
     print(json.dumps({"status": "pass", "dims": [COLS, ROWS],
                       "hashes": {c: derived[c]["sha256"][:16] for c in derived if c.startswith("E1-")}}))
 
